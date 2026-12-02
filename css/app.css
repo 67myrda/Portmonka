@@ -458,3 +458,5 @@ a{color:var(--mint)}
 .sr-in span{margin-top:4px;font:700 11.5px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--vc)}
 .dmsucc.v-bad{--vc:#ff4d6d}.dmsucc.v-warn{--vc:#a78bfa}.dmsucc.v-good{--vc:#4ade80}.dmsucc.v-top{--vc:#ffc928}
 @media (max-width:480px){.sring{--sz:180px}.sr-in b{font-size:52px}}
+.dmprev .dmt{border-color:rgba(255,201,40,.45)}
+.dmbadge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;font:600 10.5px ui-monospace,monospace;letter-spacing:.04em;text-transform:none;background:rgba(255,201,40,.16);color:var(--gold)}

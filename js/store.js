@@ -1,6 +1,6 @@
 // Datová vrstva Portmonky: Firestore (ostrý provoz) a paměťový režim (ukázková data, nic se neukládá).
 // Model: users/{uid}/cases/{caseId}/installments/{id} + users/{uid}/events/{id}
-import { buildInstallments, localToday, addDays, addMonths, GOORN_PART1_MINOR, GOORN_PART2_MINOR, COND_GOORN, COND_DOMOVEO } from './core.js?v=8.25';
+import { buildInstallments, localToday, addDays, addMonths, GOORN_PART1_MINOR, GOORN_PART2_MINOR, COND_GOORN, COND_DOMOVEO } from './core.js?v=8.26';
 
 const FB = 'https://www.gstatic.com/firebasejs/12.19.0/';
 const firebaseConfig = { apiKey: 'AIzaSyAw4mguBLX5RKw0qponSyGEacwiExt4OkI', authDomain: 'portmonka-951967.firebaseapp.com', projectId: 'portmonka-951967', storageBucket: 'portmonka-951967.firebasestorage.app', messagingSenderId: '723477690356', appId: '1:723477690356:web:261e152b2da52251b2ba1' };
@@ -158,6 +158,7 @@ export function createMemoryStore() {
   const nx = addMonths(T.slice(0, 7) + '-01', 1).slice(0, 7);
   const mesic = { obdobi: T.slice(0, 7), technici: 1, uzaverka: nx + '-10', podklad: nx + '-11', sazbaFiremni: 17, sazbaVlastni: 25, updatedAt: T + 'T10:00:00Z',
     odservisovanoMinor: 1450000, planMinor: 1120000, planPocet: 4, schuzkyMinor: 480000, schuzkyPocet: 32, schuzkySazba: 150, pravdepodobneMinor: 3050000, bezTerminuMinor: 520000, bezTerminuPocet: 5, vseMinor: 3570000, cekaMinor: 1800000,
+    predchozi: +T.slice(8, 10) <= 11 ? { obdobi: addMonths(T.slice(0, 7) + '-01', -1).slice(0, 7), uzaverka: T.slice(0, 7) + '-10', podklad: T.slice(0, 7) + '-11', odservisovanoMinor: 2200000, planMinor: 450000, planPocet: 3, schuzkyMinor: 330000, schuzkyPocet: 22, pravdepodobneMinor: 2980000, bezTerminuMinor: 210000, bezTerminuPocet: 2 } : null,
     uspesnost: { pct: 62, objednavky: 18, formulare: 29, obratPct: 58, minulyPct: 55 }, objednavky: { n: 18, kc: 210000 }, nabidky: { n: 8, kc: 98000 }, poTerminu: { n: 3, kc: 41000 },
     doporuceni: { zadano: 48, prumer: 2.7, zakazek: 18, minuleZadano: 31, minulyPrumer: 2.1, vyrizeno: 30, schuzka: 3, ceka: 18, konverzePct: 10 } };
   const find = (cid, id) => cases.find(c => c.id === cid)?.installments.find(i => i.id === id);

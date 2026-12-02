@@ -1,14 +1,14 @@
 // Portmonka 08 – UI nad deterministickým jádrem (core.js) a datovou vrstvou (store.js).
-import * as C from './core.js?v=8.25';
-import { createFirestoreStore, createMemoryStore } from './store.js?v=8.25';
-import * as O from './orbit.js?v=8.25';
-import * as U from './uroda.js?v=8.25';
-import * as DM from './domoveo.js?v=8.25';
-import * as INV from './invoice.js?v=8.25';
-import * as FX from './fx.js?v=8.25';
-import * as OS from './orbitscene.js?v=8.25';
-import * as TS from './timescene.js?v=8.25';
-import { startSky } from './sky.js?v=8.25';
+import * as C from './core.js?v=8.26';
+import { createFirestoreStore, createMemoryStore } from './store.js?v=8.26';
+import * as O from './orbit.js?v=8.26';
+import * as U from './uroda.js?v=8.26';
+import * as DM from './domoveo.js?v=8.26';
+import * as INV from './invoice.js?v=8.26';
+import * as FX from './fx.js?v=8.26';
+import * as OS from './orbitscene.js?v=8.26';
+import * as TS from './timescene.js?v=8.26';
+import { startSky } from './sky.js?v=8.26';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 const S = { podklady: {}, goornAdresy: {}, invoiceCfg: null, invoices: [], showInvCfg: false, tab: 'ted', user: null, cases: [], offers: null, uroda: null, schuzky: null, mesic: null, nabidkyDny: null, orbitSaved: null, dmView: 'week', dmAnchor: null, urView: 'week', urAnchor: null, urSpan: 6, grp: 'month', collapsed: new Set(), opened: new Set(), loaded: false, filter: 'all', q: '', open: null, incMode: 'month', sel: new Set(), showWhy: false, busy: false, err: null };
@@ -28,8 +28,8 @@ const ICON = {
   reload: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>'
 };
 const MARK = '<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="11" width="34" height="24" rx="8" fill="none" stroke="#5eead4" stroke-width="3"></rect><path d="M11 11 C11 4 29 4 29 11" fill="none" stroke="#b493ff" stroke-width="3" stroke-linecap="round"></path><circle cx="20" cy="23" r="4" fill="#5eead4"></circle><circle cx="31" cy="6" r="2" fill="#f5b84a"></circle></svg>';
-const ELF = (pose = 'klid', size = 96) => `<img class="elfimg" src="img/elf/${pose}.webp?v=8.25" alt="Skřítek Portmonky" width="${size}" height="${size}" loading="lazy">`;
-const SI = (s, sz = 22) => SRC(s).icon ? `<img class="si" src="img/src/${SRC(s).icon}.webp?v=8.25" alt="" width="${sz}" height="${sz}" loading="lazy">` : SRC(s).emoji ? `<span class="si si-e" style="font-size:${Math.round(sz * .8)}px" aria-hidden="true">${SRC(s).emoji}</span>` : '';
+const ELF = (pose = 'klid', size = 96) => `<img class="elfimg" src="img/elf/${pose}.webp?v=8.26" alt="Skřítek Portmonky" width="${size}" height="${size}" loading="lazy">`;
+const SI = (s, sz = 22) => SRC(s).icon ? `<img class="si" src="img/src/${SRC(s).icon}.webp?v=8.26" alt="" width="${sz}" height="${sz}" loading="lazy">` : SRC(s).emoji ? `<span class="si si-e" style="font-size:${Math.round(sz * .8)}px" aria-hidden="true">${SRC(s).emoji}</span>` : '';
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2600); }
 
@@ -67,7 +67,7 @@ function header() {
   const tf = [['ted', 'Teď'], ['orbit', 'Orbit'], ['uroda', 'Úroda'], ['domoveo', 'Domoveo'], ['prijem', 'Příjem'], ['pripady', 'Případy'], ['souhrn', 'Souhrn'], ['faktury', 'Faktury']];
   const tx = [['obj', 'Objevitel'], ['lab', 'Laboratoř']];
   return `<header class="top"><div class="top-in">
-    <div class="brand"><img class="logo" src="img/logo-96.webp?v=8.25" alt="" width="44" height="44"><div><b class="wm">Portmonka</b><small>zvědavý účetní skřítek</small></div></div>
+    <div class="brand"><img class="logo" src="img/logo-96.webp?v=8.26" alt="" width="44" height="44"><div><b class="wm">Portmonka</b><small>zvědavý účetní skřítek</small></div></div>
     <nav class="nav" aria-label="Pohledy">
       <div class="ngrp fin" role="group" aria-labelledby="ng-fin"><span class="grp" id="ng-fin">Finance</span><div class="ntabs">${tf.map(t => `<button type="button" class="tab${S.tab === t[0] ? ' on' : ''}" data-a="tab" data-t="${t[0]}">${t[1]}</button>`).join('')}</div></div>
       <div class="ngrp obj" role="group" aria-labelledby="ng-obj"><span class="grp" id="ng-obj">Objevování · připravuju</span><div class="ntabs">${tx.map(t => `<button type="button" class="tab x${S.tab === t[0] ? ' on' : ''}" data-a="tab" data-t="${t[0]}">${t[1]}</button>`).join('')}</div></div></nav>
@@ -84,7 +84,7 @@ let lastTab = null;
 function render() {
   const app = $('#app');
   if (!S.user) {
-    app.innerHTML = `<div class="wrap"><section class="login card"><img class="logo big" src="img/logo-96.webp?v=8.25" alt="Logo Portmonky" width="96" height="96">
+    app.innerHTML = `<div class="wrap"><section class="login card"><img class="logo big" src="img/logo-96.webp?v=8.26" alt="Logo Portmonky" width="96" height="96">
       <h1 class="wm">Portmonka</h1><p>Zvědavý účetní skřítek. Přihlas se přes Google, data se ukládají do tvého zabezpečeného prostoru ve Firestore.</p>
       <div class="btns" style="justify-content:center;margin-top:18px"><button type="button" class="btn solid" data-a="login">Přihlásit přes Google</button>
       <a class="btn ghost" href="?demo=1" style="text-decoration:none;display:inline-flex;align-items:center">Prohlédnout s ukázkovými daty</a></div></section></div>`;
@@ -595,7 +595,19 @@ function dmMesicCard(T) {
   if (!m) return `<section class="card"><div class="k">Domoveo · tento měsíc</div><div class="meta">Přehled měsíce zatím nedorazil z backendu (čte Domoveo jednou za hodinu ve všední dny).</div></section>`;
   const mi = +m.obdobi.slice(5, 7) - 1, cur = m.obdobi === T.slice(0, 7), zak = n => n + ' ' + plural(n, 'zakázka', 'zakázky', 'zakázek');
   const row = (l, sub, v, cls = '') => `<div class="dmr ${cls}"><span>${l}${sub ? `<small>${sub}</small>` : ''}</span><b class="mono">${K(v)}</b></div>`;
-  let h = `<section class="card dmm"><div class="k">Domoveo · marže · ${MON_N[mi]}${cur ? '' : ' (stará data)'}</div><div class="dmt">
+  let h = '';
+  const pv = m.predchozi;
+  if (pv && cur) {
+    const pmi = +pv.obdobi.slice(5, 7) - 1, d = +T.slice(8, 10), uzd = +pv.uzaverka.slice(8, 10), left = uzd - d;
+    const badge = d > uzd ? 'podklad dnes ráno' : left === 0 ? 'uzávěrka dnes' : `uzávěrka ${dmDm(pv.uzaverka)} · zbývá ${left} ${plural(left, 'den', 'dny', 'dní')}`;
+    h += `<section class="card dmm dmprev"><div class="k">Domoveo · marže · ${MON_N[pmi]} <span class="dmbadge">${badge}</span></div><div class="dmt">
+    ${row('Odservisováno', 'do uzávěrky ' + dmDm(pv.uzaverka), pv.odservisovanoMinor)}
+    ${row('+ servis naplánovaný do ' + dmDm(pv.uzaverka), zak(pv.planPocet) + ' z dřívějších měsíců', pv.planMinor)}
+    ${row('+ schůzky ' + pv.schuzkyPocet + ' × ' + m.schuzkySazba + ' Kč', 'za ' + MON_N[pmi] + ', uzavřeno', pv.schuzkyMinor)}
+    ${row('= pravděpodobně fakturujeme', 'podklad ' + dmDm(pv.podklad) + ' ráno', pv.pravdepodobneMinor, 's')}
+    ${pv.bezTerminuPocet ? row('bez termínu do ' + dmDm(pv.uzaverka), zak(pv.bezTerminuPocet) + ' · po servisu se přesune do podkladu ' + dmDm(m.podklad), pv.bezTerminuMinor) : ''}</div></section>`;
+  }
+  h += `<section class="card dmm"><div class="k">Domoveo · marže · ${MON_N[mi]}${cur ? '' : ' (stará data)'}</div><div class="dmt">
     ${row('Odservisováno', 'jde k výplatě ' + dmDm(m.podklad), m.odservisovanoMinor)}
     ${row('+ servis naplánovaný do ' + dmDm(m.uzaverka), zak(m.planPocet), m.planMinor)}
     ${row('+ schůzky ' + m.schuzkyPocet + ' × ' + m.schuzkySazba + ' Kč', 'jen schůzky s objednávkou nebo podpisem „bez zájmu“', m.schuzkyMinor)}
