@@ -1,6 +1,6 @@
 // Datová vrstva Portmonky: Firestore (ostrý provoz) a paměťový režim (ukázková data, nic se neukládá).
 // Model: users/{uid}/cases/{caseId}/installments/{id} + users/{uid}/events/{id}
-import { buildInstallments, localToday, addDays, addMonths, GOORN_PART1_MINOR, GOORN_PART2_MINOR, COND_GOORN, COND_DOMOVEO } from './core.js?v=8.26';
+import { buildInstallments, localToday, addDays, addMonths, GOORN_PART1_MINOR, GOORN_PART2_MINOR, COND_GOORN, COND_DOMOVEO } from './core.js?v=8.27';
 
 const FB = 'https://www.gstatic.com/firebasejs/12.19.0/';
 const firebaseConfig = { apiKey: 'AIzaSyAw4mguBLX5RKw0qponSyGEacwiExt4OkI', authDomain: 'portmonka-951967.firebaseapp.com', projectId: 'portmonka-951967', storageBucket: 'portmonka-951967.firebasestorage.app', messagingSenderId: '723477690356', appId: '1:723477690356:web:261e152b2da52251b2ba1' };
@@ -34,12 +34,13 @@ export async function createFirestoreStore() {
         const is = await F.getDocs(instCol(d.id));
         return { id: d.id, ...d.data(), installments: is.docs.map(z => ({ id: z.id, ...z.data() })) };
       }));
-      let offers = null, uroda = null, podklady = {}, goornAdresy = {}, invoiceCfg = null, invoices = [], schuzky = null, mesic = null, nabidkyDny = null, orbitSaved = null;
+      let offers = null, uroda = null, podklady = {}, goornAdresy = {}, invoiceCfg = null, invoices = [], schuzky = null, mesic = null, nabidkyDny = null, orbitSaved = null, krypto = null;
       try { const u = await F.getDoc(F.doc(db, 'users', user.uid)); if (u.exists()) { const x = u.data(); offers = x.domoveoNabidky || null; schuzky = x.domoveoSchuzky || null; mesic = x.domoveoMesic || null; nabidkyDny = x.domoveoNabidkyDny || null; uroda = x.uroda || null; podklady = x.domoveoPodklady || {}; goornAdresy = x.goornAdresy || {}; } } catch (e) { console.warn('chiméra nabídek / úroda', e); }
+      try { const c = await F.getDoc(F.doc(db, 'users', user.uid, 'config', 'krypto')); krypto = c.exists() ? c.data() : null; } catch (e) { console.warn('krypto', e); }
       try { const c = await F.getDoc(F.doc(db, 'users', user.uid, 'config', 'orbit')); orbitSaved = c.exists() ? c.data() : null; } catch (e) { console.warn('orbit souhrn', e); }
       try { const c = await F.getDoc(F.doc(db, 'users', user.uid, 'config', 'invoice')); invoiceCfg = c.exists() ? c.data() : null; } catch (e) { console.warn('fakturační nastavení', e); }
       try { const q = await F.getDocs(F.collection(db, 'users', user.uid, 'invoices')); invoices = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.issued).localeCompare(String(a.issued)) || String(b.number).localeCompare(String(a.number))); } catch (e) { console.warn('faktury', e); }
-      return { cases, offers, uroda, podklady, goornAdresy, invoiceCfg, invoices, schuzky, mesic, nabidkyDny, orbitSaved };
+      return { cases, offers, uroda, podklady, goornAdresy, invoiceCfg, invoices, schuzky, mesic, nabidkyDny, orbitSaved, krypto };
     },
     async createCase(c, insts) {
       const cRef = F.doc(casesCol()), b = F.writeBatch(db);
@@ -83,6 +84,8 @@ export async function createFirestoreStore() {
     async saveInvoiceConfig(cfg) { await F.setDoc(F.doc(db, 'users', user.uid, 'config', 'invoice'), cfg); },
     // souhrn Orbitu pro Ranní přehled (backend ho vrací v get_overview)
     async saveOrbitSummary(o) { await F.setDoc(F.doc(db, 'users', user.uid, 'config', 'orbit'), o); },
+    // krypto: jeden dokument config/krypto { lots, sales, coins } (config pravidla povolují zápis vlastníkovi)
+    async saveKrypto(k, why) { const b = F.writeBatch(db); b.set(F.doc(db, 'users', user.uid, 'config', 'krypto'), { ...k, updatedAt: F.serverTimestamp() }); ev(b, why || 'KRYPTO_UPDATED', null, null); await b.commit(); },
     async payItems(items, paidAt) {
       const b = F.writeBatch(db);
       for (const it of items) { b.update(F.doc(instCol(it.caseId), it.id), { paidAt, updatedAt: F.serverTimestamp() }); ev(b, 'INSTALLMENT_PAID', it.caseId, it.id); }
@@ -161,14 +164,20 @@ export function createMemoryStore() {
     predchozi: +T.slice(8, 10) <= 11 ? { obdobi: addMonths(T.slice(0, 7) + '-01', -1).slice(0, 7), uzaverka: T.slice(0, 7) + '-10', podklad: T.slice(0, 7) + '-11', odservisovanoMinor: 2200000, planMinor: 450000, planPocet: 3, schuzkyMinor: 330000, schuzkyPocet: 22, pravdepodobneMinor: 2980000, bezTerminuMinor: 210000, bezTerminuPocet: 2 } : null,
     uspesnost: { pct: 62, objednavky: 18, formulare: 29, obratPct: 58, minulyPct: 55 }, objednavky: { n: 18, kc: 210000 }, nabidky: { n: 8, kc: 98000 }, poTerminu: { n: 3, kc: 41000 },
     doporuceni: { zadano: 48, prumer: 2.7, zakazek: 18, minuleZadano: 31, minulyPrumer: 2.1, vyrizeno: 30, schuzka: 3, ceka: 18, konverzePct: 10 } };
+  // ukázkové krypto (vymyšlené nákupy)
+  let krypto = { coins: { BTC: { name: 'Bitcoin', cg: 'bitcoin' }, ETH: { name: 'Ethereum', cg: 'ethereum' }, SOL: { name: 'Solana', cg: 'solana' } },
+    lots: [{ id: 'k1', coin: 'BTC', date: addMonths(T, -40), qty: 0.004, costMinor: 250000, where: 'Revolut' }, { id: 'k2', coin: 'BTC', date: addMonths(T, -14), qty: 0.006, costMinor: 1100000, where: 'Revolut' },
+      { id: 'k3', coin: 'ETH', date: addMonths(T, -30), qty: 0.15, costMinor: 800000, where: 'burza' }, { id: 'k4', coin: 'SOL', date: addMonths(T, -2), qty: 2, costMinor: 650000, where: 'Revolut' }],
+    sales: [{ id: 'ks1', coin: 'BTC', date: addMonths(T, -1), qty: 0.002, proceedsMinor: 420000, where: 'Revolut' }] };
   const find = (cid, id) => cases.find(c => c.id === cid)?.installments.find(i => i.id === id);
   const clone = x => JSON.parse(JSON.stringify(x));
   return {
     mode: 'memory',
     onAuth(cb) { setTimeout(() => cb({ email: 'ukázková data', uid: 'demo' }), 0); },
     signIn() {}, signOut() { location.search = ''; },
-    async load() { return { cases: clone(cases), offers: clone(offers), uroda: clone(uroda), podklady: clone(podklady), goornAdresy: clone(goornAdresy), invoiceCfg: clone(invoiceCfg), invoices: clone(invoices), schuzky: clone(schuzky), mesic: clone(mesic), nabidkyDny: null, orbitSaved: null }; },
+    async load() { return { krypto: clone(krypto), cases: clone(cases), offers: clone(offers), uroda: clone(uroda), podklady: clone(podklady), goornAdresy: clone(goornAdresy), invoiceCfg: clone(invoiceCfg), invoices: clone(invoices), schuzky: clone(schuzky), mesic: clone(mesic), nabidkyDny: null, orbitSaved: null }; },
     async saveOrbitSummary() {},
+    async saveKrypto(k) { krypto = clone(k); },
     async issueInvoice(build, items) { const inv = build(clone(invoiceCfg)), id = uid(); invoiceCfg.series[inv.seriesKey] = { yy: inv.yy, next: inv.seq + 1 }; invoices.unshift({ ...inv, id }); for (const it of items) Object.assign(find(it.caseId, it.id), { invoicedAt: inv.issued, invoiceId: id, invoiceNo: inv.number }); return { ...inv, id }; },
     async saveInvoiceConfig(cfg) { Object.assign(invoiceCfg, clone(cfg)); },
     async createCase(c, insts) { const id = uid(); cases.unshift({ ...c, id, createdAt: T, installments: insts.map(i => ({ ...pickInst(i), id: uid() })) }); return id; },
