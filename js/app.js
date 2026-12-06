@@ -1,14 +1,15 @@
 // Portmonka 08 – UI nad deterministickým jádrem (core.js) a datovou vrstvou (store.js).
-import * as C from './core.js?v=8.26';
-import { createFirestoreStore, createMemoryStore } from './store.js?v=8.26';
-import * as O from './orbit.js?v=8.26';
-import * as U from './uroda.js?v=8.26';
-import * as DM from './domoveo.js?v=8.26';
-import * as INV from './invoice.js?v=8.26';
-import * as FX from './fx.js?v=8.26';
-import * as OS from './orbitscene.js?v=8.26';
-import * as TS from './timescene.js?v=8.26';
-import { startSky } from './sky.js?v=8.26';
+import * as C from './core.js?v=8.27';
+import { createFirestoreStore, createMemoryStore } from './store.js?v=8.27';
+import * as O from './orbit.js?v=8.27';
+import * as U from './uroda.js?v=8.27';
+import * as DM from './domoveo.js?v=8.27';
+import * as INV from './invoice.js?v=8.27';
+import * as KR from './krypto.js?v=8.27';
+import * as FX from './fx.js?v=8.27';
+import * as OS from './orbitscene.js?v=8.27';
+import * as TS from './timescene.js?v=8.27';
+import { startSky } from './sky.js?v=8.27';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 const S = { podklady: {}, goornAdresy: {}, invoiceCfg: null, invoices: [], showInvCfg: false, tab: 'ted', user: null, cases: [], offers: null, uroda: null, schuzky: null, mesic: null, nabidkyDny: null, orbitSaved: null, dmView: 'week', dmAnchor: null, urView: 'week', urAnchor: null, urSpan: 6, grp: 'month', collapsed: new Set(), opened: new Set(), loaded: false, filter: 'all', q: '', open: null, incMode: 'month', sel: new Set(), showWhy: false, busy: false, err: null };
@@ -28,8 +29,8 @@ const ICON = {
   reload: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>'
 };
 const MARK = '<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="11" width="34" height="24" rx="8" fill="none" stroke="#5eead4" stroke-width="3"></rect><path d="M11 11 C11 4 29 4 29 11" fill="none" stroke="#b493ff" stroke-width="3" stroke-linecap="round"></path><circle cx="20" cy="23" r="4" fill="#5eead4"></circle><circle cx="31" cy="6" r="2" fill="#f5b84a"></circle></svg>';
-const ELF = (pose = 'klid', size = 96) => `<img class="elfimg" src="img/elf/${pose}.webp?v=8.26" alt="Skřítek Portmonky" width="${size}" height="${size}" loading="lazy">`;
-const SI = (s, sz = 22) => SRC(s).icon ? `<img class="si" src="img/src/${SRC(s).icon}.webp?v=8.26" alt="" width="${sz}" height="${sz}" loading="lazy">` : SRC(s).emoji ? `<span class="si si-e" style="font-size:${Math.round(sz * .8)}px" aria-hidden="true">${SRC(s).emoji}</span>` : '';
+const ELF = (pose = 'klid', size = 96) => `<img class="elfimg" src="img/elf/${pose}.webp?v=8.27" alt="Skřítek Portmonky" width="${size}" height="${size}" loading="lazy">`;
+const SI = (s, sz = 22) => SRC(s).icon ? `<img class="si" src="img/src/${SRC(s).icon}.webp?v=8.27" alt="" width="${sz}" height="${sz}" loading="lazy">` : SRC(s).emoji ? `<span class="si si-e" style="font-size:${Math.round(sz * .8)}px" aria-hidden="true">${SRC(s).emoji}</span>` : '';
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2600); }
 
@@ -48,7 +49,7 @@ async function orbitPublish() {
   } catch (e) { console.warn('orbit souhrn', e); }
 }
 async function reload() {
-  try { const r = await store.load(); S.cases = r.cases; S.offers = r.offers || null; S.uroda = r.uroda || null; S.schuzky = DM.normSchuzky(r.schuzky || null); S.mesic = r.mesic || null; S.nabidkyDny = r.nabidkyDny || null; S.orbitSaved = r.orbitSaved || null; S.podklady = r.podklady || {}; S.goornAdresy = r.goornAdresy || {}; S.invoiceCfg = r.invoiceCfg || null; S.invoices = r.invoices || []; S.loaded = true; S.err = null; }
+  try { const r = await store.load(); S.cases = r.cases; S.krypto = r.krypto || null; S.offers = r.offers || null; S.uroda = r.uroda || null; S.schuzky = DM.normSchuzky(r.schuzky || null); S.mesic = r.mesic || null; S.nabidkyDny = r.nabidkyDny || null; S.orbitSaved = r.orbitSaved || null; S.podklady = r.podklady || {}; S.goornAdresy = r.goornAdresy || {}; S.invoiceCfg = r.invoiceCfg || null; S.invoices = r.invoices || []; S.loaded = true; S.err = null; }
   catch (e) { console.error(e); S.err = 'Data se nepodařilo načíst: ' + (e.code || e.message); }
   render();
   orbitPublish();
@@ -62,12 +63,155 @@ async function run(fn, okMsg) {
   finally { S.busy = false; }
 }
 
+/* ---------------- KRYPTO: nákupy, prodeje, 3 roky, plus/mínus ---------------- */
+const KR_PRICE_KEY = 'pm.kprices';
+function krData() { const k = S.krypto || {}; return { coins: k.coins || {}, lots: k.lots || [], sales: k.sales || [] }; }
+function krCg(sym, k) { return (k.coins[sym] && k.coins[sym].cg) || KR.CG[sym] || null; }
+function krPricesCached() { try { const x = JSON.parse(localStorage.getItem(KR_PRICE_KEY) || 'null'); return x && x.p ? x : null; } catch (_) { return null; } }
+async function krFetchPrices(force) {
+  const k = krData(), syms = [...new Set(k.lots.map(l => l.coin))], ids = {};
+  for (const s of syms) { const id = krCg(s, k); if (id) ids[s] = id; }
+  const cached = krPricesCached();
+  if (!force && cached && Date.now() - cached.at < 10 * 60e3 && syms.every(s => !ids[s] || cached.p[s] != null)) { S.kprices = cached; return; }
+  if (!Object.keys(ids).length) return;
+  try {
+    const r = await fetch('https://api.coingecko.com/api/v3/simple/price?vs_currencies=czk&ids=' + [...new Set(Object.values(ids))].join(','));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json(), p = {};
+    for (const [s, id] of Object.entries(ids)) if (j[id] && Number.isFinite(j[id].czk)) p[s] = j[id].czk;
+    S.kprices = { p, at: Date.now() }; try { localStorage.setItem(KR_PRICE_KEY, JSON.stringify(S.kprices)); } catch (_) {}
+    S.kpriceErr = null;
+  } catch (e) { S.kpriceErr = 'Kurzy se nepodařilo načíst (' + (e.message || e) + ').'; if (cached) S.kprices = cached; }
+  if (S.tab === 'krypto') render();
+}
+async function krLookup(sym) {
+  try { const r = await fetch('https://api.coingecko.com/api/v3/search?query=' + encodeURIComponent(sym)); const j = await r.json();
+    const c = (j.coins || []).find(x => String(x.symbol).toUpperCase() === sym) || null; return c ? { cg: c.id, name: c.name } : null; } catch (_) { return null; }
+}
+const krPl = (v, pct) => v == null ? '<span class="meta">kurz chybí</span>' : `<b style="color:${v >= 0 ? 'var(--green)' : 'var(--coral)'}">${v >= 0 ? '+' : '−'}${K(Math.abs(v))}${pct != null ? ` · ${pct >= 0 ? '+' : '−'}${Math.abs(pct).toLocaleString('cs-CZ')} %` : ''}</b>`;
+function krRing(l) {
+  return `<span class="kring${l.ripe ? ' ripe' : ''}" style="--p:${l.progress}" title="${l.ripe ? 'bez daně' : 'zbývá ' + l.daysLeft + ' dní'}"><i>${l.ripe ? '✓' : Math.round(l.progress) + '%'}</i></span>`;
+}
+function viewKrypto() {
+  const k = krData(), T = today();
+  if (!S.kprices) S.kprices = krPricesCached();
+  if (!S.kfetched) { S.kfetched = true; setTimeout(() => krFetchPrices(false), 0); }
+  const sm = KR.summary(k, T, (S.kprices && S.kprices.p) || {});
+  const ageMin = S.kprices ? Math.round((Date.now() - S.kprices.at) / 60e3) : null;
+  const lim = sm.limit, yr = T.slice(0, 4);
+  const coinCard = c => `<section class="card kcoin"><div class="kch">${SI('Krypto', 34)}<div class="l"><b>${esc(c.coin)}</b><span>${esc((k.coins[c.coin] || {}).name || '')} · ${KR.fmtQty(c.qty)} ks</span></div>
+      <div class="kr"><div class="mono">${c.priced ? K(c.valueMinor) : '–'}</div><div>${krPl(c.plMinor, c.plPct)}</div></div></div>
+      <div class="meta">vloženo ${K(c.costMinor)}${c.ripeQty > 0 ? ` · <b style="color:var(--gold)">${KR.fmtQty(c.ripeQty)} ks už bez daně</b>` : ''}</div>
+      ${c.lots.map(l => `<div class="row klot"><div class="kl">${krRing(l)}</div><div class="l"><b>${C.fmtDateShort(l.date)} ${l.date.slice(0, 4)} · ${KR.fmtQty(l.left)}${l.left < l.qty - 1e-12 ? ' z ' + KR.fmtQty(l.qty) : ''} ks</b>
+        <span>${l.ripe ? 'bez daně od ' + C.fmtDateShort(l.freeFrom) + ' ' + l.freeFrom.slice(0, 4) : 'bez daně od ' + C.fmtDateShort(l.freeFrom) + ' ' + l.freeFrom.slice(0, 4) + ' · zbývá ' + l.daysLeft + ' ' + plural(l.daysLeft, 'den', 'dny', 'dní')}${l.where ? ' · ' + esc(l.where) : ''}${l.owner ? ' · ' + esc(l.owner) : ''}</span></div>
+        <div class="kr"><div class="mono">${K(l.costLeftMinor)}</div><div>${krPl(l.plMinor, null)}</div></div>
+        <button type="button" class="ibtn" data-a="kr-edit" data-id="${esc(l.id)}" aria-label="Upravit nákup">✎</button></div>`).join('')}
+      <div class="btns"><button type="button" class="btn solid" data-a="kr-sell" data-coin="${esc(c.coin)}">Prodáno…</button><button type="button" class="btn ghost" data-a="kr-buy" data-coin="${esc(c.coin)}">+ Nákup ${esc(c.coin)}</button></div></section>`;
+  const sales = sm.sales.slice(0, 30).map(s => { const v = KR.verdict(s, KR.yearLimit(sm.sales, s.date.slice(0, 4))); return `<div class="row"><div class="l"><b>${C.fmtDateShort(s.date)} ${s.date.slice(0, 4)} · ${KR.fmtQty(s.qty)} ${esc(s.coin)}${s.swap ? ' · směna' : ''}</b><span class="kv ${v.kind}">${esc(v.text)}</span></div>
+    <div class="kr"><div class="mono">${K(s.proceedsMinor)}</div><div>${krPl(s.profitMinor, null)}</div></div><button type="button" class="ibtn" data-a="kr-unsell" data-id="${esc(s.id)}" aria-label="Smazat prodej">🗑</button></div>`; }).join('');
+  return `<div class="grid">
+  <div class="hero">
+    <section class="mission"><div class="k" style="color:var(--c-kr)">Krypto · co držíš</div>
+      <div class="big" data-roll="kr-val" data-v="${Math.round(sm.valueMinor / 100)}">${K(sm.valueMinor)}</div>
+      <p>vloženo ${K(sm.costMinor)} · ${sm.plMinor == null ? 'u některých coinů chybí kurz' : 'teď ' + (sm.plMinor >= 0 ? 'v plusu ' : 'v mínusu ') + K(Math.abs(sm.plMinor))}</p>
+      <div class="meta">${ageMin == null ? 'kurzy se načítají…' : 'kurzy CoinGecko před ' + ageMin + ' min'}${S.kpriceErr ? ' · ' + esc(S.kpriceErr) : ''} · <a href="#" data-a="kr-refresh">obnovit</a></div>
+      <div class="btns"><button type="button" class="btn solid" data-a="kr-buy">+ Zapsat nákup</button>${sm.coins.length ? '<button type="button" class="btn ghost" data-a="kr-sell">Prodáno…</button>' : ''}</div>
+    </section>
+    <section class="card"><div class="k">Daně ${yr} · limit 100 000 Kč (příjmy z prodejů)</div>
+      <div class="obar sm" style="margin-top:10px"><i class="${lim.over ? 'l' : 's'}" style="width:${lim.pct}%"></i></div>
+      <div class="meta">letos prodáno za ${K(lim.usedMinor)} z 100 000 Kč${lim.over ? ' · <b style="color:var(--coral)">limit překročen – co není přes 3 roky, je nejspíš k danění</b>' : ''}. Realizovaný výsledek letos ${krPl(sm.realizedYearMinor, null)}.</div>
+      ${sm.nextRipe ? `<div class="meta" style="margin-top:8px">⏳ Nejbližší bez daně: <b>${KR.fmtQty(sm.nextRipe.left)} ${esc(sm.nextRipe.coin)}</b> od ${C.fmtDateShort(sm.nextRipe.freeFrom)} ${sm.nextRipe.freeFrom.slice(0, 4)} (za ${sm.nextRipe.daysLeft} ${plural(sm.nextRipe.daysLeft, 'den', 'dny', 'dní')}).</div>` : ''}
+      <div class="meta" style="margin-top:8px;font-size:11.5px">Časový test: bez daně, když držba přesáhne 3 roky (prodej nejdřív den po 3. výročí). Prodej bere nejstarší nákupy první. Pomocník, ne daňové poradenství.</div>
+    </section>
+  </div>
+  ${sm.coins.length ? sm.coins.map(coinCard).join('') : `<section class="card"><div class="meta">Zatím žádný nákup. Ťukni na „Zapsat nákup“ – stačí datum, coin, kolik Kč a kolik kusů.</div></section>`}
+  ${sales ? `<section class="card"><div class="k">Prodeje a směny</div>${sales}</section>` : ''}
+  </div>`;
+}
+const krOwnerSel = v => `<label class="f">Čí nákup<select name="owner"><option value="Myrda"${v === 'Myrda' ? ' selected' : ''}>Myrda</option><option value="Monča"${v === 'Monča' ? ' selected' : ''}>Monča</option></select></label>`;
+function krNum(s) { const n = Number(String(s).replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) ? n : NaN; }
+async function krSave(next, why, msg) { return run(() => store.saveKrypto(next, why), msg); }
+function openKrBuy(coin, lot) {
+  const k = krData(), T = today(), syms = [...new Set([...Object.keys(KR.CG), ...Object.keys(k.coins)])].sort();
+  modal(lot ? 'Upravit nákup' : 'Zapsat nákup', 'Krypto', `
+    <datalist id="krsyms">${syms.map(s => `<option value="${s}">`).join('')}</datalist>
+    <label class="f">Coin (zkratka)<input name="coin" list="krsyms" required autocapitalize="characters" value="${esc(lot ? lot.coin : coin || '')}" placeholder="BTC, ETH, SOL…"></label>
+    <label class="f">Datum nákupu<input name="date" type="date" required value="${lot ? lot.date : T}" max="${T}"></label>
+    <label class="f">Zaplaceno v Kč (včetně poplatku)<input name="cost" inputmode="decimal" required value="${lot ? lot.costMinor / 100 : ''}" placeholder="např. 2 500"></label>
+    <label class="f">Kolik kusů jsi dostal<input name="qty" inputmode="decimal" required value="${lot ? String(lot.qty).replace('.', ',') : ''}" placeholder="např. 0,00123"></label>
+    <label class="f">Kde<input name="where" value="${esc(lot ? lot.where || '' : 'Revolut')}" placeholder="Revolut, burza, Tangem…"></label>
+    ${krOwnerSel(lot ? lot.owner : 'Myrda')}
+    ${lot ? '<label class="f chkl"><input type="checkbox" name="del"> Smazat tento nákup</label>' : ''}
+    <div class="help">Do 3 let se počítá od data nákupu. Kurz se dohledá podle zkratky (CoinGecko).</div>`, async f => {
+      const sym = val(f, 'coin').toUpperCase().replace(/[^A-Z0-9]/g, ''), date = val(f, 'date'), cost = krNum(val(f, 'cost')), qty = krNum(val(f, 'qty'));
+      const next = { coins: { ...k.coins }, lots: [...k.lots], sales: [...k.sales] };
+      if (lot && f.querySelector('[name=del]')?.checked) {
+        if (next.sales.some(s => s.coin === lot.coin)) throw new Error('Nákup má navázané prodeje téhož coinu – nejdřív smaž prodeje, ať sedí výpočet.');
+        next.lots = next.lots.filter(l => l.id !== lot.id); await krSave(next, 'KRYPTO_LOT_DELETED', 'Nákup smazán.'); return;
+      }
+      if (!sym) throw new Error('Zadej zkratku coinu');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > T) throw new Error('Datum nákupu nesmí být v budoucnu');
+      if (!(cost > 0)) throw new Error('Zadej, kolik Kč jsi zaplatil');
+      if (!(qty > 0)) throw new Error('Zadej množství coinu');
+      if (!next.coins[sym]) { const found = KR.CG[sym] ? { cg: KR.CG[sym], name: sym } : await krLookup(sym); next.coins[sym] = found || { cg: null, name: sym }; }
+      const row = { id: lot ? lot.id : 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), coin: sym, date, qty, costMinor: Math.round(cost * 100), where: val(f, 'where') || null, owner: val(f, 'owner') || null };
+      next.lots = lot ? next.lots.map(l => l.id === lot.id ? row : l) : [...next.lots, row];
+      S.kfetched = false; await krSave(next, lot ? 'KRYPTO_LOT_UPDATED' : 'KRYPTO_LOT_CREATED', lot ? 'Nákup upraven.' : 'Nákup uložen. Odpočet 3 let běží.');
+      if (!lot) { FX.ding([660, 990]); FX.hopElf(); }
+    }, lot ? 'Uložit' : 'Zapsat nákup');
+}
+function openKrSell(coin) {
+  const k = krData(), T = today(), coins = [...new Set(k.lots.map(l => l.coin))].filter(c => KR.available(k, c, T) > 1e-12);
+  if (!coins.length) { toast('Není co prodat.'); return; }
+  const c0 = coins.includes(coin) ? coin : coins[0];
+  const f = modal('Prodej nebo směna', 'Krypto', `
+    <label class="f">Coin<select name="coin">${coins.map(c => `<option${c === c0 ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
+    <label class="f">Datum prodeje<input name="date" type="date" required value="${T}" max="${T}"></label>
+    <label class="f">Kolik kusů<span style="display:flex;gap:8px"><input name="qty" inputmode="decimal" required style="flex:1"><button type="button" class="btn ghost" data-kr-all>vše</button></span></label>
+    <label class="f">Kolik Kč přišlo (po poplatku)<input name="kc" inputmode="decimal" required placeholder="např. 3 200"></label>
+    <label class="f chkl"><input type="checkbox" name="swap"> Směna za jiný coin (Kč nepřišly – hodnotu výše zadej v Kč)</label>
+    ${krOwnerSel('Myrda')}
+    <div class="help" data-krp></div>`, async form => {
+      const sym = val(form, 'coin'), date = val(form, 'date'), qty = krNum(val(form, 'qty')), kc = krNum(val(form, 'kc')), swap = form.querySelector('[name=swap]').checked;
+      if (!(qty > 0)) throw new Error('Zadej množství');
+      if (!(kc >= 0)) throw new Error('Zadej částku v Kč');
+      if (date > T) throw new Error('Datum nesmí být v budoucnu');
+      const av = KR.available(k, sym, date);
+      if (qty > av + 1e-12) throw new Error('K datu prodeje máš jen ' + KR.fmtQty(av) + ' ' + sym + '.');
+      const sale = { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), coin: sym, date, qty, proceedsMinor: Math.round(kc * 100), swap: swap || null, owner: val(form, 'owner') || null, caseId: null };
+      const ok = await run(async () => {
+        if (!swap && sale.proceedsMinor > 0) {
+          const r = C.buildInstallments({ source: 'Krypto', triggerDate: date, totalMinor: sale.proceedsMinor });
+          sale.caseId = await store.createCase({ source: 'Krypto', title: 'Prodej ' + KR.fmtQty(qty) + ' ' + sym, triggerDate: date, triggerType: SRC('Krypto').trigger, kind: 'case', totalAmountMinor: r.totalAmountMinor, note: 'Zapsáno z krypto evidence' }, r.installments);
+        }
+        await store.saveKrypto({ ...k, sales: [...k.sales, sale] }, 'KRYPTO_SOLD');
+      }, swap ? 'Směna zapsána.' : 'Prodej zapsán a propsán do příjmu.');
+      if (ok && !swap) FX.celebratePaid();
+    }, 'Zapsat prodej');
+  const prev = () => {
+    const el = f.querySelector('[data-krp]'), sym = val(f, 'coin'), date = val(f, 'date') || T, qty = krNum(val(f, 'qty')), kc = krNum(val(f, 'kc'));
+    const av = KR.available(k, sym, date);
+    if (!(qty > 0) || !(kc >= 0)) { el.innerHTML = 'K dispozici ' + KR.fmtQty(av) + ' ' + esc(sym) + '.'; return; }
+    if (qty > av + 1e-12) { el.innerHTML = '<b style="color:var(--coral)">Máš jen ' + KR.fmtQty(av) + ' ' + esc(sym) + '.</b>'; return; }
+    const p = KR.previewSale(k, { coin: sym, date, qty, proceedsMinor: Math.round(kc * 100) }, T), s = p.sale;
+    el.innerHTML = `<b class="kv ${p.verdict.kind}">${esc(p.verdict.text)}</b><br>Bere se z nákupů: ${s.parts.map(x => C.fmtDateShort(x.buyDate) + ' ' + x.buyDate.slice(0, 4) + ' (' + KR.fmtQty(x.qty) + (x.free ? ', přes 3 roky' : '') + ')').join(', ')}<br>Výsledek: ${krPl(s.profitMinor, null)} · letos s tímhle ${K(p.limit.usedMinor)} z 100 000 Kč`;
+  };
+  f.addEventListener('input', prev); f.addEventListener('change', prev);
+  f.querySelector('[data-kr-all]').addEventListener('click', () => { f.querySelector('[name=qty]').value = String(KR.available(k, val(f, 'coin'), val(f, 'date') || T)).replace('.', ','); prev(); });
+  prev();
+}
+function openKrUnsell(id) {
+  const k = krData(), s = k.sales.find(x => x.id === id); if (!s) return;
+  modal('Smazat prodej?', 'Krypto', `<div class="help">Prodej ${KR.fmtQty(s.qty)} ${esc(s.coin)} z ${C.fmtDateShort(s.date)} se odebere z evidence a coiny se vrátí do nákupů.${s.caseId ? ' Příjem v záložce Případy (zdroj Krypto) zůstane – smaž ho tam, pokud byl zápis chybný.' : ''}</div>`,
+    async () => { await krSave({ ...k, sales: k.sales.filter(x => x.id !== id) }, 'KRYPTO_SALE_DELETED', 'Prodej smazán.'); }, 'Smazat');
+}
+
 /* ---------------- kostra ---------------- */
 function header() {
-  const tf = [['ted', 'Teď'], ['orbit', 'Orbit'], ['uroda', 'Úroda'], ['domoveo', 'Domoveo'], ['prijem', 'Příjem'], ['pripady', 'Případy'], ['souhrn', 'Souhrn'], ['faktury', 'Faktury']];
+  const tf = [['ted', 'Teď'], ['orbit', 'Orbit'], ['uroda', 'Úroda'], ['domoveo', 'Domoveo'], ['prijem', 'Příjem'], ['pripady', 'Případy'], ['souhrn', 'Souhrn'], ['faktury', 'Faktury'], ['krypto', 'Krypto']];
   const tx = [['obj', 'Objevitel'], ['lab', 'Laboratoř']];
   return `<header class="top"><div class="top-in">
-    <div class="brand"><img class="logo" src="img/logo-96.webp?v=8.26" alt="" width="44" height="44"><div><b class="wm">Portmonka</b><small>zvědavý účetní skřítek</small></div></div>
+    <div class="brand"><img class="logo" src="img/logo-96.webp?v=8.27" alt="" width="44" height="44"><div><b class="wm">Portmonka</b><small>zvědavý účetní skřítek</small></div></div>
     <nav class="nav" aria-label="Pohledy">
       <div class="ngrp fin" role="group" aria-labelledby="ng-fin"><span class="grp" id="ng-fin">Finance</span><div class="ntabs">${tf.map(t => `<button type="button" class="tab${S.tab === t[0] ? ' on' : ''}" data-a="tab" data-t="${t[0]}">${t[1]}</button>`).join('')}</div></div>
       <div class="ngrp obj" role="group" aria-labelledby="ng-obj"><span class="grp" id="ng-obj">Objevování · připravuju</span><div class="ntabs">${tx.map(t => `<button type="button" class="tab x${S.tab === t[0] ? ' on' : ''}" data-a="tab" data-t="${t[0]}">${t[1]}</button>`).join('')}</div></div></nav>
@@ -84,7 +228,7 @@ let lastTab = null;
 function render() {
   const app = $('#app');
   if (!S.user) {
-    app.innerHTML = `<div class="wrap"><section class="login card"><img class="logo big" src="img/logo-96.webp?v=8.26" alt="Logo Portmonky" width="96" height="96">
+    app.innerHTML = `<div class="wrap"><section class="login card"><img class="logo big" src="img/logo-96.webp?v=8.27" alt="Logo Portmonky" width="96" height="96">
       <h1 class="wm">Portmonka</h1><p>Zvědavý účetní skřítek. Přihlas se přes Google, data se ukládají do tvého zabezpečeného prostoru ve Firestore.</p>
       <div class="btns" style="justify-content:center;margin-top:18px"><button type="button" class="btn solid" data-a="login">Přihlásit přes Google</button>
       <a class="btn ghost" href="?demo=1" style="text-decoration:none;display:inline-flex;align-items:center">Prohlédnout s ukázkovými daty</a></div></section></div>`;
@@ -100,6 +244,7 @@ function render() {
   else if (S.tab === 'orbit') body = viewOrbit(I);
   else if (S.tab === 'uroda') body = viewUroda();
   else if (S.tab === 'domoveo') body = viewDomoveo();
+  else if (S.tab === 'krypto') body = viewKrypto();
   else if (S.tab === 'faktury') body = viewFaktury(I);
   else body = viewSoon(S.tab);
   app.innerHTML = `<div class="wrap">${header()}${S.err ? `<div class="warnbox" style="margin-bottom:14px">${esc(S.err)}</div>` : ''}${body}
@@ -1003,6 +1148,11 @@ function handle(e) {
   const one = () => I().find(x => x.caseId === cid && x.id === iid);
   switch (a) {
     case 'tab': S.tab = el.dataset.t; render(); scrollTo(0, 0); break;
+    case 'kr-buy': openKrBuy(el.dataset.coin); break;
+    case 'kr-edit': openKrBuy(null, krData().lots.find(l => l.id === el.dataset.id)); break;
+    case 'kr-sell': openKrSell(el.dataset.coin); break;
+    case 'kr-unsell': openKrUnsell(el.dataset.id); break;
+    case 'kr-refresh': e.preventDefault(); krFetchPrices(true); toast('Načítám kurzy…'); break;
     case 'dm-view': S.dmView = el.dataset.v; if (S.dmView === 'day' && S.dmAnchor > today()) S.dmAnchor = today(); render(); break;
     case 'dm-day': S.dmView = 'day'; S.dmAnchor = el.dataset.d; render(); break;
     case 'dm-shift': { const n = Number(el.dataset.d), a = S.dmAnchor || today(); S.dmAnchor = S.dmView === 'day' ? C.addDays(a, n) : S.dmView === 'week' ? C.addDays(a, 7 * n) : C.addMonths(C.startOfMonth(a), n); if (S.dmAnchor > today()) S.dmAnchor = today(); render(); break; }

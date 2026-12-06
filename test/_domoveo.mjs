@@ -79,16 +79,22 @@ export function forecast(view, r, known, ev, sch, today) {
 }
 
 // Celý přehled pro jedno období.
-export function overview(cases, sch, view, anchor, today) {
+// nab = users.domoveoNabidkyDny {'RRRR-MM-DD': {n, b, o}}: nabídky bez podpisu podle dne schůzky (backend z Domovea).
+// Úspěšnost jako v Domoveu: podepsané objednávky ÷ (objednávky + nabídky bez podpisu).
+export function overview(cases, sch, view, anchor, today, nab = null) {
   const ev = events(cases), r = range(view, anchor);
   const sg = inR(ev.signed, r), sv = inR(ev.serviced, r), lost = inR(ev.lost.map(l => ({ ...l })), r);
   const m = meet(sch, r);
   const podepsano = sum(sg), odservisovano = sum(sv);
   const forecastView = forecast(view, r, podepsano, ev, sch, today);
+  const nk = nab ? Object.keys(nab).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort() : [];
+  const covered = nk.length && r.to >= nk[0];
+  const nabidek = covered ? nk.filter(k => k >= r.from && k <= r.to).reduce((a, k) => a + (Number(nab[k].n) || 0), 0) : 0;
+  const uspesnostPct = covered && sg.length + nabidek > 0 ? Math.round(sg.length / (sg.length + nabidek) * 100) : null;
   return {
     range: r, podepsano: { minor: podepsano, count: sg.length, items: sg }, odservisovano: { minor: odservisovano, count: sv.length, items: sv },
     soucet: podepsano + odservisovano, schuzky: m, uzavrene: sg.length,
-    uspesnostPct: m.h >= 1 ? Math.min(100, Math.round(sg.length / m.h * 100)) : null, propadle: lost,
+    uspesnostPct, nabidek, zNavstevPct: m.h >= 1 ? Math.min(100, Math.round(sg.length / m.h * 100)) : null, propadle: lost,
     forecast: forecastView
   };
 }
@@ -101,4 +107,25 @@ export function columns(cases, sch, view, anchor, today) {
     cols.push({ day: d, future: d > today, signed: sum(ev.signed.filter(e => e.date === d)), serviced: sum(ev.serviced.filter(e => e.date === d)), h: x.h || 0, z: x.z || 0, p: x.p || 0 });
   }
   return cols;
+}
+
+// ---------------- Přehled měsíce z backendu (users.domoveoMesic, zadání Myrdy 26. 11. 2026) ----------------
+// Firestore ukládá schůzky ploše {updatedAt, 'RRRR-MM-DD': {h,z,p}}; výpočty čtou {updatedAt, dny}.
+export function normSchuzky(x) {
+  if (!x || x.dny) return x || null;
+  const dny = {};
+  for (const [k, v] of Object.entries(x)) if (/^\d{4}-\d{2}-\d{2}$/.test(k) && v) dny[k] = v;
+  return { updatedAt: x.updatedAt || null, dny };
+}
+export const TARGET_PCT = 60;
+// Pásma úspěšnosti nabídek: pod 50 neúspěch, 50–59 pod cílem, 60–69 cíl drží, od 70 výborně.
+export function verdict(pct) {
+  if (pct == null) return null;
+  return pct < 50 ? { k: 'bad', t: 'Pod hranou' } : pct < 60 ? { k: 'warn', t: 'Pod cílem' } : pct < 70 ? { k: 'good', t: 'Cíl drží' } : { k: 'top', t: 'Výborně' };
+}
+// Kolik objednávek v řadě chybí do cíle, nebo kolik nabídek bez podpisu ještě unese.
+export function toTarget(won, forms, target = TARGET_PCT / 100) {
+  if (!(forms > 0)) return { need: 0, spare: 0 };
+  if (won / forms < target) return { need: Math.max(1, Math.ceil((target * forms - won) / (1 - target))), spare: 0 };
+  return { need: 0, spare: Math.max(0, Math.floor(won / target - forms + 1e-9)) };
 }
