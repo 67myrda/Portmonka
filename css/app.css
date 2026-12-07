@@ -504,3 +504,36 @@ a{color:var(--mint)}
 .dmym{display:flex;flex-direction:column}.dmym small{font-size:11px;color:var(--mu)}.dmym b{font:700 17px Unbounded,sans-serif}
 .dmyg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px;font-size:11.5px;color:var(--mu)}.dmyg b,.dmyr b{color:var(--fg)}.dmyr{font-size:11.5px;color:var(--mu)}
 .dmyg span,.dmyr{white-space:nowrap}
+
+/* Pohledy (7. 12. 2026): kompaktní hlavička + pás názvů */
+.pvtop{position:sticky!important;top:0;margin-bottom:10px;padding:6px 14px 6px!important;transition:transform .35s cubic-bezier(.3,1,.5,1)}
+.pvtop .top-in{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
+.pvtop .brand{gap:10px}.pvtop .logo{width:40px;height:40px}
+.pvwm{font:800 26px Unbounded,sans-serif!important;background:linear-gradient(90deg,#f5b84a,#f0abfc 50%,#93a5ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+:root[data-theme=light] .pvwm{background:linear-gradient(90deg,#9a5f00,#b5359a 50%,#4a5ad6);-webkit-background-clip:text;background-clip:text}
+.pvmore{width:46px;height:46px}.pvmore.on{background:var(--mint);color:var(--on);border-color:var(--mint)}
+.pvmenu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 2px;padding:10px;border:1px solid var(--ln);border-radius:18px;background:var(--s1);animation:modalpop .25s}
+.pvmenu .btn{min-height:46px;justify-content:center;font-size:13.5px;display:flex;align-items:center;gap:6px}
+@media (max-width:620px){.pvmenu{grid-template-columns:repeat(2,minmax(0,1fr))}.pvwm{font-size:21px!important}}
+.pv{margin-top:4px;overflow:hidden;max-height:140px;transition:max-height .35s,opacity .3s}
+:root.navhid .pv{max-height:0;opacity:0}
+.pvrow{display:flex;align-items:center;gap:8px}
+.pva{width:44px;height:44px;flex:none;border-radius:14px;border:0;background:var(--c);color:#0c0a1d;display:grid;place-items:center;box-shadow:0 0 16px color-mix(in srgb,var(--c) 45%,transparent);cursor:pointer}
+.pva:disabled{opacity:.2;box-shadow:none}
+.pvstrip{--k:1;position:relative;flex:1;height:58px;overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+@media (max-width:620px){.pvstrip{--k:.78}}
+.pvn{position:absolute;left:50%;top:50%;border:0;background:none;padding:4px 6px;white-space:nowrap;cursor:pointer;font:800 36px/1 Unbounded,sans-serif;color:var(--fg2);opacity:var(--o);
+  transform:translate(calc(-50% + var(--x) * var(--k)),-50%) scale(var(--s));transition:transform .45s cubic-bezier(.3,1.2,.5,1),opacity .3s}
+.pvn.on{color:var(--c);text-shadow:0 0 22px color-mix(in srgb,var(--c) 45%,transparent)}
+:root[data-theme=light] .pvn.on{filter:brightness(.6) saturate(1.4);text-shadow:none}
+.pvn.soon{font-style:italic}
+@media (max-width:620px){.pvn{font-size:28px}}
+.pvstrip.from-r .pvn{animation:pvr .45s cubic-bezier(.3,1.2,.5,1)}.pvstrip.from-l .pvn{animation:pvl .45s cubic-bezier(.3,1.2,.5,1)}
+@keyframes pvr{from{transform:translate(calc(-50% + var(--x) * var(--k) + 90px),-50%) scale(var(--s))}}
+@keyframes pvl{from{transform:translate(calc(-50% + var(--x) * var(--k) - 90px),-50%) scale(var(--s))}}
+.pvdots{display:flex;justify-content:center;gap:4px;padding:2px 0 4px}
+.pvd{width:26px;height:22px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.pvd::before{content:"";width:9px;height:9px;border-radius:5px;background:color-mix(in srgb,var(--c) 40%,transparent);transition:width .3s,background .3s}
+.pvd.on::before{width:22px;background:var(--c)}
+.pvd.soon::before{background:transparent;border:1.5px solid var(--mu);width:7px;height:7px}
+.pvmenu svg{width:18px;height:18px;flex:none}
