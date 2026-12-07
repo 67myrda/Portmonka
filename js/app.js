@@ -1,15 +1,15 @@
 // Portmonka 08 – UI nad deterministickým jádrem (core.js) a datovou vrstvou (store.js).
-import * as C from './core.js?v=8.28';
-import { createFirestoreStore, createMemoryStore } from './store.js?v=8.28';
-import * as O from './orbit.js?v=8.28';
-import * as U from './uroda.js?v=8.28';
-import * as DM from './domoveo.js?v=8.28';
-import * as INV from './invoice.js?v=8.28';
-import * as KR from './krypto.js?v=8.28';
-import * as FX from './fx.js?v=8.28';
-import * as OS from './orbitscene.js?v=8.28';
-import * as TS from './timescene.js?v=8.28';
-import { startSky } from './sky.js?v=8.28';
+import * as C from './core.js?v=8.29';
+import { createFirestoreStore, createMemoryStore } from './store.js?v=8.29';
+import * as O from './orbit.js?v=8.29';
+import * as U from './uroda.js?v=8.29';
+import * as DM from './domoveo.js?v=8.29';
+import * as INV from './invoice.js?v=8.29';
+import * as KR from './krypto.js?v=8.29';
+import * as FX from './fx.js?v=8.29';
+import * as OS from './orbitscene.js?v=8.29';
+import * as TS from './timescene.js?v=8.29';
+import { startSky } from './sky.js?v=8.29';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 const S = { podklady: {}, goornAdresy: {}, invoiceCfg: null, invoices: [], showInvCfg: false, tab: 'ted', user: null, cases: [], offers: null, uroda: null, schuzky: null, mesic: null, nabidkyDny: null, orbitSaved: null, dmView: 'week', dmAnchor: null, urView: 'week', urAnchor: null, urSpan: 6, grp: 'month', collapsed: new Set(), opened: new Set(), loaded: false, filter: 'all', q: '', open: null, incMode: 'month', sel: new Set(), showWhy: false, busy: false, err: null };
@@ -29,8 +29,8 @@ const ICON = {
   reload: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>'
 };
 const MARK = '<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="11" width="34" height="24" rx="8" fill="none" stroke="#5eead4" stroke-width="3"></rect><path d="M11 11 C11 4 29 4 29 11" fill="none" stroke="#b493ff" stroke-width="3" stroke-linecap="round"></path><circle cx="20" cy="23" r="4" fill="#5eead4"></circle><circle cx="31" cy="6" r="2" fill="#f5b84a"></circle></svg>';
-const ELF = (pose = 'klid', size = 96) => `<img class="elfimg" src="img/elf/${pose}.webp?v=8.28" alt="Skřítek Portmonky" width="${size}" height="${size}" loading="lazy">`;
-const SI = (s, sz = 22) => SRC(s).icon ? `<img class="si" src="img/src/${SRC(s).icon}.webp?v=8.28" alt="" width="${sz}" height="${sz}" loading="lazy">` : SRC(s).emoji ? `<span class="si si-e" style="font-size:${Math.round(sz * .8)}px" aria-hidden="true">${SRC(s).emoji}</span>` : '';
+const ELF = (pose = 'klid', size = 96) => `<img class="elfimg" src="img/elf/${pose}.webp?v=8.29" alt="Skřítek Portmonky" width="${size}" height="${size}" loading="lazy">`;
+const SI = (s, sz = 22) => SRC(s).icon ? `<img class="si" src="img/src/${SRC(s).icon}.webp?v=8.29" alt="" width="${sz}" height="${sz}" loading="lazy">` : SRC(s).emoji ? `<span class="si si-e" style="font-size:${Math.round(sz * .8)}px" aria-hidden="true">${SRC(s).emoji}</span>` : '';
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2600); }
 
@@ -207,28 +207,38 @@ function openKrUnsell(id) {
 }
 
 /* ---------------- kostra ---------------- */
+// Pohledy: velký barevný název uprostřed, okolní názvy v jedné řadě se zmenšují a překrývají; tečky, šipky, tažení prstem (7. 12. 2026)
+const PV = [['ted', 'Teď', '#5eead4'], ['orbit', 'Orbit', '#93a5ff'], ['uroda', 'Úroda', '#86efac'], ['domoveo', 'Domoveo', '#6ea8ff'], ['prijem', 'Příjem', '#f5b84a'], ['pripady', 'Případy', '#f0abfc'],
+  ['souhrn', 'Souhrn', '#c084fc'], ['faktury', 'Faktury', '#fb923c'], ['krypto', 'Krypto', '#fbbf24'], ['obj', 'Objevitel', '#7dd3fc', 1], ['lab', 'Laboratoř', '#bef264', 1]];
+function pvGo(d) { const i = PV.findIndex(t => t[0] === S.tab), n = Math.max(0, Math.min(PV.length - 1, (i < 0 ? 0 : i) + d)); if (PV[n][0] === S.tab) return; pvSet(PV[n][0]); }
+function pvSet(t) { const a = PV.findIndex(x => x[0] === S.tab), b = PV.findIndex(x => x[0] === t); S.pvDir = b > a ? 'r' : 'l'; S.tab = t; S.menu = false; document.documentElement.classList.remove('navhid'); render(); scrollTo(0, 0); }
 function header() {
-  const tf = [['ted', 'Teď'], ['orbit', 'Orbit'], ['uroda', 'Úroda'], ['domoveo', 'Domoveo'], ['prijem', 'Příjem'], ['pripady', 'Případy'], ['souhrn', 'Souhrn'], ['faktury', 'Faktury'], ['krypto', 'Krypto']];
-  const tx = [['obj', 'Objevitel'], ['lab', 'Laboratoř']];
-  return `<header class="top"><div class="top-in">
-    <div class="brand"><img class="logo" src="img/logo-96.webp?v=8.28" alt="" width="44" height="44"><div><b class="wm">Portmonka</b><small>zvědavý účetní skřítek</small></div></div>
-    <nav class="nav" aria-label="Pohledy">
-      <div class="ngrp fin" role="group" aria-labelledby="ng-fin"><span class="grp" id="ng-fin">Finance</span><div class="ntabs">${tf.map(t => `<button type="button" class="tab${S.tab === t[0] ? ' on' : ''}" data-a="tab" data-t="${t[0]}">${t[1]}</button>`).join('')}</div></div>
-      <div class="ngrp obj" role="group" aria-labelledby="ng-obj"><span class="grp" id="ng-obj">Objevování · připravuju</span><div class="ntabs">${tx.map(t => `<button type="button" class="tab x${S.tab === t[0] ? ' on' : ''}" data-a="tab" data-t="${t[0]}">${t[1]}</button>`).join('')}</div></div></nav>
-    <div class="user">${DEMO ? '<span class="demo">UKÁZKOVÁ DATA</span>' : ''}
-      <button type="button" class="btn solid add" data-a="add">${ICON.plus}<span>Přidat</span></button>
-      <button type="button" class="ibtn" data-a="theme" aria-label="Přepnout světlé/tmavé téma" title="Téma">${document.documentElement.dataset.theme === 'light' ? '🌙' : '☀️'}</button>
-      <button type="button" class="ibtn" data-a="sound" aria-pressed="${FX.isSound()}" aria-label="Zvuk" title="Zvuk">${FX.isSound() ? '🔔' : '🔕'}</button>
-      <button type="button" class="ibtn" data-a="calm" aria-pressed="${FX.isCalm()}" aria-label="Klidný režim (bez animací)" title="Klidný režim">${FX.isCalm() ? '🌙' : '✨'}</button>
-      <button type="button" class="ibtn" data-a="reload" aria-label="Načíst znovu">${ICON.reload}</button>
-      <button type="button" class="ibtn" data-a="logout" aria-label="${DEMO ? 'Ukončit ukázku' : 'Odhlásit'}">${ICON.out}</button></div>
-  </div></header>`;
+  const ci = Math.max(0, PV.findIndex(t => t[0] === S.tab)), cur = PV[ci], light = document.documentElement.dataset.theme === 'light';
+  // pozice: názvy se řadí podle své šířky; čím dál od aktuálního, tím menší a víc se překrývají
+  const scl = ad => ad === 0 ? 1 : Math.max(.36, .52 - (ad - 1) * .06), wid = (t, ad) => (t[1].length * 24 + 12) * scl(ad), pos = { 0: 0 };
+  for (const sg of [1, -1]) for (let ad = 1; ad <= 5; ad++) { const k = ci + sg * ad; if (k < 0 || k >= PV.length) break; const prev = pos[sg * (ad - 1)];
+    pos[sg * ad] = prev + sg * (wid(PV[k - sg], ad - 1) / 2 + wid(PV[k], ad) / 2) * (ad === 1 ? 1.02 : Math.max(.55, 1 - (ad - 1) * .17)); }
+  const names = PV.map((t, k) => { const d = k - ci, ad = Math.abs(d); if (pos[d] == null) return '';
+    const x = Math.round(pos[d]), sc = scl(ad), op = d === 0 ? 1 : Math.max(.2, .8 - ad * .15);
+    return `<button type="button" class="pvn${d === 0 ? ' on' : ''}${t[3] ? ' soon' : ''}" data-a="tab" data-t="${t[0]}" style="--x:${x}px;--s:${sc};--o:${op};--c:${t[2]};z-index:${10 - ad}"${d === 0 ? ' aria-current="page"' : ''} tabindex="${ad > 2 ? -1 : 0}">${t[1]}</button>`; }).join('');
+  const dots = PV.map((t, k) => `<button type="button" class="pvd${k === ci ? ' on' : ''}${t[3] ? ' soon' : ''}" data-a="tab" data-t="${t[0]}" style="--c:${t[2]}" aria-label="${t[1]}${t[3] ? ' (připravuju)' : ''}"></button>`).join('');
+  const tools = [['add', ICON.plus + 'Přidat záznam'], ['theme', (light ? '🌙 Tmavé' : '☀️ Světlé') + ' téma'], ['sound', (FX.isSound() ? '🔔 Zvuk zapnutý' : '🔕 Zvuk vypnutý')], ['calm', FX.isCalm() ? '🌙 Klidný režim zapnutý' : '✨ Animace zapnuté'], ['reload', ICON.reload + 'Obnovit data'], ['logout', ICON.out + (DEMO ? 'Ukončit ukázku' : 'Odhlásit')]];
+  return `<header class="top pvtop"><div class="top-in">
+    <div class="brand"><img class="logo" src="img/logo-96.webp?v=8.29" alt="" width="40" height="40"><b class="wm pvwm">Portmonka</b>${DEMO ? '<span class="demo">UKÁZKA</span>' : ''}</div>
+    <button type="button" class="ibtn pvmore${S.menu ? ' on' : ''}" data-a="menu" aria-expanded="${!!S.menu}" aria-label="Nabídka: přidat, téma, zvuk, klidný režim, obnovit, odhlásit"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button></div>
+    ${S.menu ? `<div class="pvmenu">${tools.map(([k, l], i) => `<button type="button" class="${i === 0 ? 'btn solid' : 'btn ghost'}" data-a="${k}">${l}</button>`).join('')}</div>` : ''}
+    <nav class="pv" aria-label="Pohledy" style="--c:${cur[2]}">
+      <div class="pvrow"><button type="button" class="pva" data-a="pv-prev" aria-label="Předchozí pohled" ${ci === 0 ? 'disabled' : ''}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="pvstrip${S.pvDir ? ' from-' + S.pvDir : ''}">${names}</div>
+        <button type="button" class="pva" data-a="pv-next" aria-label="Další pohled" ${ci === PV.length - 1 ? 'disabled' : ''}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+      <div class="pvdots">${dots}</div></nav>
+  </header>`;
 }
 let lastTab = null;
 function render() {
   const app = $('#app');
   if (!S.user) {
-    app.innerHTML = `<div class="wrap"><section class="login card"><img class="logo big" src="img/logo-96.webp?v=8.28" alt="Logo Portmonky" width="96" height="96">
+    app.innerHTML = `<div class="wrap"><section class="login card"><img class="logo big" src="img/logo-96.webp?v=8.29" alt="Logo Portmonky" width="96" height="96">
       <h1 class="wm">Portmonka</h1><p>Zvědavý účetní skřítek. Přihlas se přes Google, data se ukládají do tvého zabezpečeného prostoru ve Firestore.</p>
       <div class="btns" style="justify-content:center;margin-top:18px"><button type="button" class="btn solid" data-a="login">Přihlásit přes Google</button>
       <a class="btn ghost" href="?demo=1" style="text-decoration:none;display:inline-flex;align-items:center">Prohlédnout s ukázkovými daty</a></div></section></div>`;
@@ -1196,7 +1206,10 @@ function handle(e) {
   const I = () => items();
   const one = () => I().find(x => x.caseId === cid && x.id === iid);
   switch (a) {
-    case 'tab': S.tab = el.dataset.t; render(); scrollTo(0, 0); break;
+    case 'tab': pvSet(el.dataset.t); break;
+    case 'pv-prev': pvGo(-1); break;
+    case 'pv-next': pvGo(1); break;
+    case 'menu': S.menu = !S.menu; render(); break;
     case 'kr-buy': openKrBuy(el.dataset.coin); break;
     case 'kr-edit': openKrBuy(null, krData().lots.find(l => l.id === el.dataset.id)); break;
     case 'kr-sell': openKrSell(el.dataset.coin); break;
@@ -1214,10 +1227,10 @@ function handle(e) {
     case 'ur-shift': { const n = Number(el.dataset.d), a = S.urAnchor || today(); S.urAnchor = S.urView === 'day' ? C.addDays(a, n) : S.urView === 'week' ? C.addDays(a, 7 * n) : C.addMonths(C.startOfMonth(a), n); if (S.urAnchor > today()) S.urAnchor = today(); render(); break; }
     case 'login': store.signIn().catch(er => { console.error(er); toast('Přihlášení přes Google se nepodařilo.'); }); break;
     case 'logout': store.signOut(); break;
-    case 'theme': { const l = document.documentElement.dataset.theme !== 'light'; if (l) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme; try { localStorage.setItem('pm.theme', l ? 'light' : 'dark'); } catch (_) {} const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = l ? '#f4f3fb' : '#0c0a1d'; render(); break; }
-    case 'sound': FX.setSound(!FX.isSound()); render(); break;
+    case 'theme': S.menu = false; { const l = document.documentElement.dataset.theme !== 'light'; if (l) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme; try { localStorage.setItem('pm.theme', l ? 'light' : 'dark'); } catch (_) {} const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = l ? '#f4f3fb' : '#0c0a1d'; render(); break; }
+    case 'sound': S.menu = false; FX.setSound(!FX.isSound()); render(); break;
     case 'guide': FX.guide([{ sel: '.mission .big', text: 'Tohle můžeš vyfakturovat hned.' }, { sel: '[data-fx="way"]', text: 'Tohle je vyfakturované a čeká na platbu.' }, { sel: '[data-fx="paid"]', text: 'Tolik tento měsíc opravdu přišlo.' }, { sel: '.ts', text: 'A tady uvidíš, co dozraje.' }], el.closest('.elf')?.querySelector('.elfimg')); break;
-    case 'calm': FX.setCalm(!FX.isCalm()); render(); toast(FX.isCalm() ? 'Klidný režim: bez animací.' : 'Animace zapnuty.'); break;
+    case 'calm': S.menu = false; FX.setCalm(!FX.isCalm()); render(); toast(FX.isCalm() ? 'Klidný režim: bez animací.' : 'Animace zapnuty.'); break;
     case 'reload': reload().then(() => toast('Načteno.')); break;
     case 'add': openAdd(); break;
     case 'why': S.showWhy = !S.showWhy; render(); break;
@@ -1247,6 +1260,13 @@ function handle(e) {
     case 'edit': openEdit(cid); break;
   }
 }
+// tažení prstem doleva/doprava = další/předchozí pohled; posun dolů schová Pohledy, nahoru je vrátí
+(() => { let sx = null, sy = 0, ly = scrollY;
+  const skip = t => t.closest('.tsc,.os,.dmwheel,input,textarea,select,.modal-bg,.pv,.ntabs,[data-noswipe],canvas');
+  document.addEventListener('touchstart', e => { if (e.touches.length !== 1 || skip(e.target)) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener('touchend', e => { if (sx == null) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) pvGo(dx < 0 ? 1 : -1); }, { passive: true });
+  addEventListener('scroll', () => { const y = scrollY, r = document.documentElement; if (y > ly + 8 && y > 120) r.classList.add('navhid'); else if (y < ly - 8 || y < 60) r.classList.remove('navhid'); ly = y; }, { passive: true });
+})();
 document.addEventListener('click', e => { if (e.target.closest('[data-a="sel"]')) return; if (e.target.closest('.elfimg')) { FX.hopElf(); FX.buzz(10); } handle(e); });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"][data-a]')) { e.preventDefault(); handle(e); } });
 document.addEventListener('change', e => {
