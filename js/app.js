@@ -1,15 +1,15 @@
 // Portmonka 08 – UI nad deterministickým jádrem (core.js) a datovou vrstvou (store.js).
-import * as C from './core.js?v=8.30';
-import { createFirestoreStore, createMemoryStore } from './store.js?v=8.30';
-import * as O from './orbit.js?v=8.30';
-import * as U from './uroda.js?v=8.30';
-import * as DM from './domoveo.js?v=8.30';
-import * as INV from './invoice.js?v=8.30';
-import * as KR from './krypto.js?v=8.30';
-import * as FX from './fx.js?v=8.30';
-import * as OS from './orbitscene.js?v=8.30';
-import * as TS from './timescene.js?v=8.30';
-import { startSky } from './sky.js?v=8.30';
+import * as C from './core.js?v=8.31';
+import { createFirestoreStore, createMemoryStore } from './store.js?v=8.31';
+import * as O from './orbit.js?v=8.31';
+import * as U from './uroda.js?v=8.31';
+import * as DM from './domoveo.js?v=8.31';
+import * as INV from './invoice.js?v=8.31';
+import * as KR from './krypto.js?v=8.31';
+import * as FX from './fx.js?v=8.31';
+import * as OS from './orbitscene.js?v=8.31';
+import * as TS from './timescene.js?v=8.31';
+import { startSky } from './sky.js?v=8.31';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 const S = { podklady: {}, goornAdresy: {}, invoiceCfg: null, invoices: [], showInvCfg: false, tab: 'ted', user: null, cases: [], offers: null, uroda: null, schuzky: null, mesic: null, nabidkyDny: null, orbitSaved: null, dmView: 'week', dmAnchor: null, urView: 'week', urAnchor: null, urSpan: 6, grp: 'month', collapsed: new Set(), opened: new Set(), loaded: false, filter: 'all', q: '', open: null, incMode: 'month', sel: new Set(), showWhy: false, busy: false, err: null };
@@ -29,8 +29,8 @@ const ICON = {
   reload: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>'
 };
 const MARK = '<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="11" width="34" height="24" rx="8" fill="none" stroke="#5eead4" stroke-width="3"></rect><path d="M11 11 C11 4 29 4 29 11" fill="none" stroke="#b493ff" stroke-width="3" stroke-linecap="round"></path><circle cx="20" cy="23" r="4" fill="#5eead4"></circle><circle cx="31" cy="6" r="2" fill="#f5b84a"></circle></svg>';
-const ELF = (pose = 'klid', size = 96) => `<img class="elfimg" src="img/elf/${pose}.webp?v=8.30" alt="Skřítek Portmonky" width="${size}" height="${size}" loading="lazy">`;
-const SI = (s, sz = 22) => SRC(s).icon ? `<img class="si" src="img/src/${SRC(s).icon}.webp?v=8.30" alt="" width="${sz}" height="${sz}" loading="lazy">` : SRC(s).emoji ? `<span class="si si-e" style="font-size:${Math.round(sz * .8)}px" aria-hidden="true">${SRC(s).emoji}</span>` : '';
+const ELF = (pose = 'klid', size = 96) => `<img class="elfimg" src="img/elf/${pose}.webp?v=8.31" alt="Skřítek Portmonky" width="${size}" height="${size}" loading="lazy">`;
+const SI = (s, sz = 22) => SRC(s).icon ? `<img class="si" src="img/src/${SRC(s).icon}.webp?v=8.31" alt="" width="${sz}" height="${sz}" loading="lazy">` : SRC(s).emoji ? `<span class="si si-e" style="font-size:${Math.round(sz * .8)}px" aria-hidden="true">${SRC(s).emoji}</span>` : '';
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2600); }
 
@@ -72,16 +72,16 @@ async function krFetchPrices(force) {
   const k = krData(), syms = [...new Set(k.lots.map(l => l.coin))], ids = {};
   for (const s of syms) { const id = krCg(s, k); if (id) ids[s] = id; }
   const cached = krPricesCached();
-  if (!force && cached && Date.now() - cached.at < 10 * 60e3 && syms.every(s => !ids[s] || cached.p[s] != null) && cached.img) { S.kprices = cached; return; }
+  if (!force && cached && Date.now() - cached.at < 10 * 60e3 && syms.every(s => !ids[s] || cached.p[s] != null) && cached.img && cached.nm) { S.kprices = cached; return; }
   if (!Object.keys(ids).length) return;
   try {
     // coins/markets vrací kurz v Kč i logo coinu jedním dotazem
     const r = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=czk&ids=' + [...new Set(Object.values(ids))].join(','));
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    const j = await r.json(), byId = {}, p = {}, img = {};
+    const j = await r.json(), byId = {}, p = {}, img = {}, nm = {};
     for (const x of j || []) byId[x.id] = x;
-    for (const [s, id] of Object.entries(ids)) { const x = byId[id]; if (!x) continue; if (Number.isFinite(x.current_price)) p[s] = x.current_price; if (typeof x.image === 'string' && /^https:\/\//.test(x.image)) img[s] = x.image; }
-    S.kprices = { p, img, at: Date.now() }; try { localStorage.setItem(KR_PRICE_KEY, JSON.stringify(S.kprices)); } catch (_) {}
+    for (const [s, id] of Object.entries(ids)) { const x = byId[id]; if (!x) continue; if (Number.isFinite(x.current_price)) p[s] = x.current_price; if (typeof x.image === 'string' && /^https:\/\//.test(x.image)) img[s] = x.image; if (x.name) nm[s] = String(x.name).slice(0, 40); }
+    S.kprices = { p, img, nm, at: Date.now() }; try { localStorage.setItem(KR_PRICE_KEY, JSON.stringify(S.kprices)); } catch (_) {}
     S.kpriceErr = null;
   } catch (e) { S.kpriceErr = 'Kurzy se nepodařilo načíst (' + (e.message || e) + ').'; if (cached) S.kprices = cached; }
   if (S.tab === 'krypto') render();
@@ -106,7 +106,7 @@ function viewKrypto() {
   const sm = KR.summary(k, T, (S.kprices && S.kprices.p) || {});
   const ageMin = S.kprices ? Math.round((Date.now() - S.kprices.at) / 60e3) : null;
   const lim = sm.limit, yr = T.slice(0, 4);
-  const coinCard = c => `<section class="card kcoin"><div class="kch">${krLogo(c.coin)}<div class="l"><b>${esc(c.coin)}</b><span>${esc((k.coins[c.coin] || {}).name || '')} · ${KR.fmtQty(c.qty)} ks</span></div>
+  const coinCard = c => `<section class="card kcoin"><div class="kch">${krLogo(c.coin)}<div class="l"><b>${esc(c.coin)}</b><span>${esc((S.kprices && S.kprices.nm && S.kprices.nm[c.coin]) || ((k.coins[c.coin] || {}).name !== c.coin && (k.coins[c.coin] || {}).name) || '')} · ${KR.fmtQty(c.qty)} ks</span></div>
       <div class="kr"><div class="mono">${c.priced ? K(c.valueMinor) : '–'}</div><div>${krPl(c.plMinor, c.plPct)}</div></div></div>
       <div class="meta">vloženo ${K(c.costMinor)}${c.ripeQty > 0 ? ` · <b style="color:var(--gold)">${KR.fmtQty(c.ripeQty)} ks už bez daně</b>` : ''}</div>
       ${c.lots.map(l => `<div class="row klot"><div class="kl">${krRing(l)}</div><div class="l"><b>${C.fmtDateShort(l.date)} ${l.date.slice(0, 4)} · ${KR.fmtQty(l.left)}${l.left < l.qty - 1e-12 ? ' z ' + KR.fmtQty(l.qty) : ''} ks</b>
@@ -222,16 +222,16 @@ function pvSet(t) { const a = PV.findIndex(x => x[0] === S.tab), b = PV.findInde
 function header() {
   const ci = Math.max(0, PV.findIndex(t => t[0] === S.tab)), cur = PV[ci], light = document.documentElement.dataset.theme === 'light';
   // pozice: názvy se řadí podle své šířky; čím dál od aktuálního, tím menší a víc se překrývají
-  const scl = ad => ad === 0 ? 1 : Math.max(.36, .52 - (ad - 1) * .06), wid = (t, ad) => (t[1].length * 24 + 12) * scl(ad), pos = { 0: 0 };
-  for (const sg of [1, -1]) for (let ad = 1; ad <= 5; ad++) { const k = ci + sg * ad; if (k < 0 || k >= PV.length) break; const prev = pos[sg * (ad - 1)];
-    pos[sg * ad] = prev + sg * (wid(PV[k - sg], ad - 1) / 2 + wid(PV[k], ad) / 2) * (ad === 1 ? 1.02 : Math.max(.55, 1 - (ad - 1) * .17)); }
+  const scl = ad => ad === 0 ? 1 : Math.max(.38, .5 - (ad - 1) * .06), wid = (t, ad) => (t[1].length * 24 + 12) * scl(ad), pos = { 0: 0 };
+  for (const sg of [1, -1]) for (let ad = 1; ad <= 3; ad++) { const k = ci + sg * ad; if (k < 0 || k >= PV.length) break; const prev = pos[sg * (ad - 1)];
+    pos[sg * ad] = prev + sg * (wid(PV[k - sg], ad - 1) / 2 + wid(PV[k], ad) / 2) * (ad === 1 ? 1.06 : Math.max(.8, 1 - (ad - 1) * .08)); }
   const names = PV.map((t, k) => { const d = k - ci, ad = Math.abs(d); if (pos[d] == null) return '';
     const x = Math.round(pos[d]), sc = scl(ad), op = d === 0 ? 1 : Math.max(.2, .8 - ad * .15);
     return `<button type="button" class="pvn${d === 0 ? ' on' : ''}${t[3] ? ' soon' : ''}" data-a="tab" data-t="${t[0]}" style="--x:${x}px;--s:${sc};--o:${op};--c:${t[2]};z-index:${10 - ad}"${d === 0 ? ' aria-current="page"' : ''} tabindex="${ad > 2 ? -1 : 0}">${t[1]}</button>`; }).join('');
   const dots = PV.map((t, k) => `<button type="button" class="pvd${k === ci ? ' on' : ''}${t[3] ? ' soon' : ''}" data-a="tab" data-t="${t[0]}" style="--c:${t[2]}" aria-label="${t[1]}${t[3] ? ' (připravuju)' : ''}"></button>`).join('');
   const tools = [['add', ICON.plus + 'Přidat záznam'], ['theme', (light ? '🌙 Tmavé' : '☀️ Světlé') + ' téma'], ['sound', (FX.isSound() ? '🔔 Zvuk zapnutý' : '🔕 Zvuk vypnutý')], ['calm', FX.isCalm() ? '🌙 Klidný režim zapnutý' : '✨ Animace zapnuté'], ['reload', ICON.reload + 'Obnovit data'], ['logout', ICON.out + (DEMO ? 'Ukončit ukázku' : 'Odhlásit')]];
   return `<header class="top pvtop"><div class="top-in">
-    <div class="brand"><img class="logo" src="img/logo-96.webp?v=8.30" alt="" width="40" height="40"><b class="wm pvwm">Portmonka</b>${DEMO ? '<span class="demo">UKÁZKA</span>' : ''}</div>
+    <div class="brand"><img class="logo" src="img/logo-96.webp?v=8.31" alt="" width="40" height="40"><b class="wm pvwm">Portmonka</b>${DEMO ? '<span class="demo">UKÁZKA</span>' : ''}</div>
     <button type="button" class="ibtn pvmore${S.menu ? ' on' : ''}" data-a="menu" aria-expanded="${!!S.menu}" aria-label="Nabídka: přidat, téma, zvuk, klidný režim, obnovit, odhlásit"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button></div>
     ${S.menu ? `<div class="pvmenu">${tools.map(([k, l], i) => `<button type="button" class="${i === 0 ? 'btn solid' : 'btn ghost'}" data-a="${k}">${l}</button>`).join('')}</div>` : ''}
     <nav class="pv" aria-label="Pohledy" style="--c:${cur[2]}">
@@ -245,7 +245,7 @@ let lastTab = null;
 function render() {
   const app = $('#app');
   if (!S.user) {
-    app.innerHTML = `<div class="wrap"><section class="login card"><img class="logo big" src="img/logo-96.webp?v=8.30" alt="Logo Portmonky" width="96" height="96">
+    app.innerHTML = `<div class="wrap"><section class="login card"><img class="logo big" src="img/logo-96.webp?v=8.31" alt="Logo Portmonky" width="96" height="96">
       <h1 class="wm">Portmonka</h1><p>Zvědavý účetní skřítek. Přihlas se přes Google, data se ukládají do tvého zabezpečeného prostoru ve Firestore.</p>
       <div class="btns" style="justify-content:center;margin-top:18px"><button type="button" class="btn solid" data-a="login">Přihlásit přes Google</button>
       <a class="btn ghost" href="?demo=1" style="text-decoration:none;display:inline-flex;align-items:center">Prohlédnout s ukázkovými daty</a></div></section></div>`;
