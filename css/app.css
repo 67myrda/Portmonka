@@ -537,3 +537,5 @@ a{color:var(--mint)}
 .pvd.on::before{width:22px;background:var(--c)}
 .pvd.soon::before{background:transparent;border:1.5px solid var(--mu);width:7px;height:7px}
 .pvmenu svg{width:18px;height:18px;flex:none}
+.klogo{width:38px;height:38px;flex:none;border-radius:50%;object-fit:contain;background:#fff1;box-shadow:0 0 14px color-mix(in srgb,var(--c-kr) 30%,transparent)}
+.kfb{display:grid;place-items:center;font:700 11px 'JetBrains Mono',monospace;color:var(--c-kr);border:1.5px solid var(--c-kr);background:var(--s2)}
