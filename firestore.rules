@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Portmonka – pravidla Firestore (fáze 2c, 23. 10. 2026: + zdroje Krypto a Hravé dřevo; 19. 11. 2026: faktury, nastavení, pole z Domovea)
+// Portmonka – pravidla Firestore (fáze 2c, 23. 10. 2026: + zdroje Krypto a Hravé dřevo; 19. 11. 2026: faktury, nastavení, pole z Domovea; 9. 12. 2026: Revír)
 // Každý vidí jen svá data a zápis musí mít správný tvar.
 // Kompatibilní se staršími dokumenty z CORE (pole jako expectedPaymentDate zůstávají povolená).
 
@@ -85,5 +85,15 @@ service cloud.firestore {
         allow update, delete: if false;
       }
     }
+
+    // Revír (9. 12. 2026) – sdílená data M&M pro vlastní B2B klienty, přihlášení účtem domoveo.mm
+    function revir() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in ['domoveo.mm@gmail.com'];
+    }
+    match /revir_firmy/{id} { allow read, write: if revir(); }
+    match /revir_lide/{id} { allow read, write: if revir(); }
+    match /revir_jednani/{id} { allow read, write: if revir(); }
+    match /revir_sync/{id} { allow read: if revir(); allow write: if false; }
   }
 }
