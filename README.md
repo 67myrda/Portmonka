@@ -18,7 +18,8 @@ Odpovídá na tři otázky:
 - **Sloučená faktura:** vybrané splátky dostanou společné číslo faktury, platbu pak potvrdíš za celou fakturu najednou.
 - Vrácení kroku (omylem vyfakturováno / proplaceno), obnovení propadlé splátky.
 - Firestore pravidla kontrolují i obsah zápisu (`firestore.rules`) – nasazují se ručně ve Firebase konzoli.
-- Čas, Objevitel a Laboratoř jsou v navigaci jako „připravuju“ (fáze 4–6).
+- **Objevitel** (10. 12. 2026, v8.32): Sonar stop (deterministické detektory: průsečík, rytmus, koncentrace, čekající faktura, propad/rekord měsíce, úspěšnost Domovea, prodleva fakturace, den v týdnu, krypto dozrává, 2. části GOORN, nejlepší měsíc), karta s důkazy „Proč to vidím?“, Sedí/Nesedí, Rytmus peněz (rok jako hodiny), Hádanka dne, Album objevů. Hravý stav v `users/{uid}/config/objevy`.
+- **Laboratoř** (10. 12. 2026, v8.32): Míchací stůl (realita vs. scénář na 6 měsíců, recepty, vzorky A/B/C), Mlha budoucnosti (120 možných roků, řez měsícem, šance na cíl), Zpětný lektvar (co je potřeba na měsíční cíl). Scénář nikdy nepíše do reality. Logika `js/objevitel.js`, `js/laborator.js`, scény `js/objscene.js`, `js/labscene.js`, testy `test/hravost.test.mjs`.
 
 ## Architektura
 

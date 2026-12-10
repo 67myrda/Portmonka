@@ -1,6 +1,6 @@
 // Datová vrstva Portmonky: Firestore (ostrý provoz) a paměťový režim (ukázková data, nic se neukládá).
 // Model: users/{uid}/cases/{caseId}/installments/{id} + users/{uid}/events/{id}
-import { buildInstallments, localToday, addDays, addMonths, GOORN_PART1_MINOR, GOORN_PART2_MINOR, COND_GOORN, COND_DOMOVEO } from './core.js?v=8.31';
+import { buildInstallments, localToday, addDays, addMonths, GOORN_PART1_MINOR, GOORN_PART2_MINOR, COND_GOORN, COND_DOMOVEO } from './core.js?v=8.32';
 
 const FB = 'https://www.gstatic.com/firebasejs/12.19.0/';
 const firebaseConfig = { apiKey: 'AIzaSyAw4mguBLX5RKw0qponSyGEacwiExt4OkI', authDomain: 'portmonka-951967.firebaseapp.com', projectId: 'portmonka-951967', storageBucket: 'portmonka-951967.firebasestorage.app', messagingSenderId: '723477690356', appId: '1:723477690356:web:261e152b2da52251b2ba1' };
@@ -34,13 +34,14 @@ export async function createFirestoreStore() {
         const is = await F.getDocs(instCol(d.id));
         return { id: d.id, ...d.data(), installments: is.docs.map(z => ({ id: z.id, ...z.data() })) };
       }));
-      let offers = null, uroda = null, podklady = {}, goornAdresy = {}, invoiceCfg = null, invoices = [], schuzky = null, mesic = null, nabidkyDny = null, orbitSaved = null, krypto = null, rok = null;
+      let objevy = null, offers = null, uroda = null, podklady = {}, goornAdresy = {}, invoiceCfg = null, invoices = [], schuzky = null, mesic = null, nabidkyDny = null, orbitSaved = null, krypto = null, rok = null;
       try { const u = await F.getDoc(F.doc(db, 'users', user.uid)); if (u.exists()) { const x = u.data(); offers = x.domoveoNabidky || null; schuzky = x.domoveoSchuzky || null; mesic = x.domoveoMesic || null; nabidkyDny = x.domoveoNabidkyDny || null; rok = x.domoveoMesice || null; uroda = x.uroda || null; podklady = x.domoveoPodklady || {}; goornAdresy = x.goornAdresy || {}; } } catch (e) { console.warn('chiméra nabídek / úroda', e); }
       try { const c = await F.getDoc(F.doc(db, 'users', user.uid, 'config', 'krypto')); krypto = c.exists() ? c.data() : null; } catch (e) { console.warn('krypto', e); }
       try { const c = await F.getDoc(F.doc(db, 'users', user.uid, 'config', 'orbit')); orbitSaved = c.exists() ? c.data() : null; } catch (e) { console.warn('orbit souhrn', e); }
+      try { const c = await F.getDoc(F.doc(db, 'users', user.uid, 'config', 'objevy')); objevy = c.exists() ? c.data() : null; } catch (e) { console.warn('objevitel', e); }
       try { const c = await F.getDoc(F.doc(db, 'users', user.uid, 'config', 'invoice')); invoiceCfg = c.exists() ? c.data() : null; } catch (e) { console.warn('fakturační nastavení', e); }
       try { const q = await F.getDocs(F.collection(db, 'users', user.uid, 'invoices')); invoices = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.issued).localeCompare(String(a.issued)) || String(b.number).localeCompare(String(a.number))); } catch (e) { console.warn('faktury', e); }
-      return { cases, offers, uroda, podklady, goornAdresy, invoiceCfg, invoices, schuzky, mesic, nabidkyDny, orbitSaved, krypto, rok };
+      return { cases, objevy, offers, uroda, podklady, goornAdresy, invoiceCfg, invoices, schuzky, mesic, nabidkyDny, orbitSaved, krypto, rok };
     },
     async createCase(c, insts) {
       const cRef = F.doc(casesCol()), b = F.writeBatch(db);
@@ -84,6 +85,8 @@ export async function createFirestoreStore() {
     async saveInvoiceConfig(cfg) { await F.setDoc(F.doc(db, 'users', user.uid, 'config', 'invoice'), cfg); },
     // souhrn Orbitu pro Ranní přehled (backend ho vrací v get_overview)
     async saveOrbitSummary(o) { await F.setDoc(F.doc(db, 'users', user.uid, 'config', 'orbit'), o); },
+    // Objevitel + Laboratoř: zpětná vazba, hádanka, album, vzorky (jen hravý stav, žádné peníze)
+    async saveObjevy(o) { await F.setDoc(F.doc(db, 'users', user.uid, 'config', 'objevy'), o); },
     // krypto: jeden dokument config/krypto { lots, sales, coins } (config pravidla povolují zápis vlastníkovi)
     async saveKrypto(k, why) { const b = F.writeBatch(db); b.set(F.doc(db, 'users', user.uid, 'config', 'krypto'), { ...k, updatedAt: F.serverTimestamp() }); ev(b, why || 'KRYPTO_UPDATED', null, null); await b.commit(); },
     async payItems(items, paidAt) {
@@ -123,6 +126,13 @@ export function createMemoryStore() {
   add('GOORN', 'Ukázka Nováková, Březí', d(-65), {}, i => { i[0].invoicedAt = d(-63); i[0].paidAt = d(-35); i[1].conditionSatisfiedDate = d(-3); i[1].claimDate = d(-3); });
   add('GOORN', 'Ukázka Krejčí, Dolní Brod', d(-21), {}, i => { i[0].invoicedAt = d(-19); i[0].invoiceNo = '7/26'; });
   const maly = add('GOORN', 'Ukázka Malý, Lipová', d(-8), {});
+  // delší ukázková historie pro Objevitele a Laboratoř (10. 12. 2026): montáže GOORN zhruba po 3 týdnech, většinou ve čtvrtek
+  const GOH = ['Ukázka Bartoš, Studánka', 'Ukázka Říha, Březí', 'Ukázka Pokorný, Lipová', 'Ukázka Kříž, Dolní Brod', 'Ukázka Vávra, Horní Újezd', 'Ukázka Čermák, Zelená Lhota', 'Ukázka Sedláček, Lipová', 'Ukázka Doležal, Březí', 'Ukázka Kopecký, Studánka', 'Ukázka Marek, Dolní Brod', 'Ukázka Pospíšil, Lipová'];
+  GOH.forEach((t, k) => { let tr = d(-360 + k * 21); const wd = (new Date(tr + 'T00:00:00Z').getUTCDay() + 6) % 7; if (k % 3) tr = addDays(tr, 3 - wd); const old = tr < d(-300);
+    add('GOORN', t, tr, {}, i => { i[0].invoicedAt = addDays(tr, 1 + (k % 4) * 3); i[0].paidAt = addDays(i[0].invoicedAt, 3); if (old && k % 2) { i[1].conditionSatisfiedDate = addDays(tr, 290); i[1].claimDate = i[1].conditionSatisfiedDate; i[1].invoicedAt = i[1].claimDate; i[1].paidAt = addDays(i[1].claimDate, 3); } }); });
+  // Domoveo: měsíční výplaty marže (podklad 11., platba ≈ 16.)
+  [9, 8, 7, 6, 5, 4, 3, 2].forEach((m, k) => { const tr = addMonths(T.slice(0, 8) + '05', -m), cl = addMonths(T.slice(0, 8) + '11', -m + 1);
+    add('Domoveo.cz', 'Ukázka – marže ' + (+tr.slice(5, 7)) + '/' + tr.slice(0, 4), tr, { domoveo: { kind: 'order', priceNetMinor: [6200000, 7100000, 5400000, 8800000, 7600000, 9400000, 8200000, 10100000][k], rate: 17 } }, i => { i[0].conditionSatisfiedDate = tr; i[0].claimDate = cl; i[0].invoicedAt = cl; i[0].paidAt = addDays(cl, 5); }); });
   add('Domoveo.cz', 'Ukázka Šimková, Lipová', d(-4), { domoveo: { kind: 'order', priceNetMinor: 352100, rate: 17 } }, i => { i[0].expectedServiceDate = d(6); i[0].expectedClaimDate = addDays(addMonths(d(6).slice(0, 8) + '01', 1), 10); });
   add('Domoveo.cz', 'Ukázka Beneš, Březí', d(-4), { domoveo: { kind: 'order', priceNetMinor: 980000, rate: 17 } });
   add('Domoveo.cz', 'Ukázka: technik nevpuštěn', d(-15), { domoveo: { kind: 'order', priceNetMinor: 658800, rate: 17 } }, i => { i[0].lostAt = d(-6); i[0].lostReason = 'Klient nepustil technika'; });
@@ -172,14 +182,16 @@ export function createMemoryStore() {
     lots: [{ id: 'k1', coin: 'BTC', date: addMonths(T, -40), qty: 0.004, costMinor: 250000, where: 'Revolut' }, { id: 'k2', coin: 'BTC', date: addMonths(T, -14), qty: 0.006, costMinor: 1100000, where: 'Revolut' },
       { id: 'k3', coin: 'ETH', date: addMonths(T, -30), qty: 0.15, costMinor: 800000, where: 'burza' }, { id: 'k4', coin: 'SOL', date: addMonths(T, -2), qty: 2, costMinor: 650000, where: 'Revolut' }],
     sales: [{ id: 'ks1', coin: 'BTC', date: addMonths(T, -1), qty: 0.002, proceedsMinor: 420000, where: 'Revolut' }] };
+  let objevy = null;
   const find = (cid, id) => cases.find(c => c.id === cid)?.installments.find(i => i.id === id);
   const clone = x => JSON.parse(JSON.stringify(x));
   return {
     mode: 'memory',
     onAuth(cb) { setTimeout(() => cb({ email: 'ukázková data', uid: 'demo' }), 0); },
     signIn() {}, signOut() { location.search = ''; },
-    async load() { return { rok: clone(rok), krypto: clone(krypto), cases: clone(cases), offers: clone(offers), uroda: clone(uroda), podklady: clone(podklady), goornAdresy: clone(goornAdresy), invoiceCfg: clone(invoiceCfg), invoices: clone(invoices), schuzky: clone(schuzky), mesic: clone(mesic), nabidkyDny: null, orbitSaved: null }; },
+    async load() { return { objevy: clone(objevy), rok: clone(rok), krypto: clone(krypto), cases: clone(cases), offers: clone(offers), uroda: clone(uroda), podklady: clone(podklady), goornAdresy: clone(goornAdresy), invoiceCfg: clone(invoiceCfg), invoices: clone(invoices), schuzky: clone(schuzky), mesic: clone(mesic), nabidkyDny: null, orbitSaved: null }; },
     async saveOrbitSummary() {},
+    async saveObjevy(o) { objevy = clone(o); },
     async saveKrypto(k) { krypto = clone(k); },
     async issueInvoice(build, items) { const inv = build(clone(invoiceCfg)), id = uid(); invoiceCfg.series[inv.seriesKey] = { yy: inv.yy, next: inv.seq + 1 }; invoices.unshift({ ...inv, id }); for (const it of items) Object.assign(find(it.caseId, it.id), { invoicedAt: inv.issued, invoiceId: id, invoiceNo: inv.number }); return { ...inv, id }; },
     async saveInvoiceConfig(cfg) { Object.assign(invoiceCfg, clone(cfg)); },
