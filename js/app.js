@@ -1,15 +1,19 @@
 // Portmonka 08 – UI nad deterministickým jádrem (core.js) a datovou vrstvou (store.js).
-import * as C from './core.js?v=8.31';
-import { createFirestoreStore, createMemoryStore } from './store.js?v=8.31';
-import * as O from './orbit.js?v=8.31';
-import * as U from './uroda.js?v=8.31';
-import * as DM from './domoveo.js?v=8.31';
-import * as INV from './invoice.js?v=8.31';
-import * as KR from './krypto.js?v=8.31';
-import * as FX from './fx.js?v=8.31';
-import * as OS from './orbitscene.js?v=8.31';
-import * as TS from './timescene.js?v=8.31';
-import { startSky } from './sky.js?v=8.31';
+import * as C from './core.js?v=8.32';
+import { createFirestoreStore, createMemoryStore } from './store.js?v=8.32';
+import * as O from './orbit.js?v=8.32';
+import * as U from './uroda.js?v=8.32';
+import * as DM from './domoveo.js?v=8.32';
+import * as INV from './invoice.js?v=8.32';
+import * as KR from './krypto.js?v=8.32';
+import * as FX from './fx.js?v=8.32';
+import * as OS from './orbitscene.js?v=8.32';
+import * as TS from './timescene.js?v=8.32';
+import { startSky } from './sky.js?v=8.32';
+import * as OB from './objevitel.js?v=8.32';
+import * as LB from './laborator.js?v=8.32';
+import * as OBS from './objscene.js?v=8.32';
+import * as LBS from './labscene.js?v=8.32';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 const S = { podklady: {}, goornAdresy: {}, invoiceCfg: null, invoices: [], showInvCfg: false, tab: 'ted', user: null, cases: [], offers: null, uroda: null, schuzky: null, mesic: null, nabidkyDny: null, orbitSaved: null, dmView: 'week', dmAnchor: null, urView: 'week', urAnchor: null, urSpan: 6, grp: 'month', collapsed: new Set(), opened: new Set(), loaded: false, filter: 'all', q: '', open: null, incMode: 'month', sel: new Set(), showWhy: false, busy: false, err: null };
@@ -29,8 +33,8 @@ const ICON = {
   reload: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>'
 };
 const MARK = '<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="11" width="34" height="24" rx="8" fill="none" stroke="#5eead4" stroke-width="3"></rect><path d="M11 11 C11 4 29 4 29 11" fill="none" stroke="#b493ff" stroke-width="3" stroke-linecap="round"></path><circle cx="20" cy="23" r="4" fill="#5eead4"></circle><circle cx="31" cy="6" r="2" fill="#f5b84a"></circle></svg>';
-const ELF = (pose = 'klid', size = 96) => `<img class="elfimg" src="img/elf/${pose}.webp?v=8.31" alt="Skřítek Portmonky" width="${size}" height="${size}" loading="lazy">`;
-const SI = (s, sz = 22) => SRC(s).icon ? `<img class="si" src="img/src/${SRC(s).icon}.webp?v=8.31" alt="" width="${sz}" height="${sz}" loading="lazy">` : SRC(s).emoji ? `<span class="si si-e" style="font-size:${Math.round(sz * .8)}px" aria-hidden="true">${SRC(s).emoji}</span>` : '';
+const ELF = (pose = 'klid', size = 96) => `<img class="elfimg" src="img/elf/${pose}.webp?v=8.32" alt="Skřítek Portmonky" width="${size}" height="${size}" loading="lazy">`;
+const SI = (s, sz = 22) => SRC(s).icon ? `<img class="si" src="img/src/${SRC(s).icon}.webp?v=8.32" alt="" width="${sz}" height="${sz}" loading="lazy">` : SRC(s).emoji ? `<span class="si si-e" style="font-size:${Math.round(sz * .8)}px" aria-hidden="true">${SRC(s).emoji}</span>` : '';
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2600); }
 
@@ -49,7 +53,7 @@ async function orbitPublish() {
   } catch (e) { console.warn('orbit souhrn', e); }
 }
 async function reload() {
-  try { const r = await store.load(); S.cases = r.cases; S.krypto = r.krypto || null; S.rok = r.rok || null; S.offers = r.offers || null; S.uroda = r.uroda || null; S.schuzky = DM.normSchuzky(r.schuzky || null); S.mesic = r.mesic || null; S.nabidkyDny = r.nabidkyDny || null; S.orbitSaved = r.orbitSaved || null; S.podklady = r.podklady || {}; S.goornAdresy = r.goornAdresy || {}; S.invoiceCfg = r.invoiceCfg || null; S.invoices = r.invoices || []; S.loaded = true; S.err = null; }
+  try { const r = await store.load(); S.cases = r.cases; S.krypto = r.krypto || null; S.rok = r.rok || null; S.offers = r.offers || null; S.uroda = r.uroda || null; S.schuzky = DM.normSchuzky(r.schuzky || null); S.mesic = r.mesic || null; S.nabidkyDny = r.nabidkyDny || null; S.orbitSaved = r.orbitSaved || null; S.podklady = r.podklady || {}; S.goornAdresy = r.goornAdresy || {}; S.invoiceCfg = r.invoiceCfg || null; S.invoices = r.invoices || []; S.objevy = r.objevy || null; S.loaded = true; S.err = null; }
   catch (e) { console.error(e); S.err = 'Data se nepodařilo načíst: ' + (e.code || e.message); }
   render();
   orbitPublish();
@@ -216,7 +220,7 @@ function openKrUnsell(id) {
 /* ---------------- kostra ---------------- */
 // Pohledy: velký barevný název uprostřed, okolní názvy v jedné řadě se zmenšují a překrývají; tečky, šipky, tažení prstem (7. 12. 2026)
 const PV = [['ted', 'Teď', '#5eead4'], ['orbit', 'Orbit', '#93a5ff'], ['uroda', 'Úroda', '#86efac'], ['domoveo', 'Domoveo', '#6ea8ff'], ['prijem', 'Příjem', '#f5b84a'], ['pripady', 'Případy', '#f0abfc'],
-  ['souhrn', 'Souhrn', '#c084fc'], ['faktury', 'Faktury', '#fb923c'], ['krypto', 'Krypto', '#fbbf24'], ['obj', 'Objevitel', '#7dd3fc', 1], ['lab', 'Laboratoř', '#bef264', 1]];
+  ['souhrn', 'Souhrn', '#c084fc'], ['faktury', 'Faktury', '#fb923c'], ['krypto', 'Krypto', '#fbbf24'], ['obj', 'Objevitel', '#7dd3fc'], ['lab', 'Laboratoř', '#bef264']];
 function pvGo(d) { const i = PV.findIndex(t => t[0] === S.tab), n = Math.max(0, Math.min(PV.length - 1, (i < 0 ? 0 : i) + d)); if (PV[n][0] === S.tab) return; pvSet(PV[n][0]); }
 function pvSet(t) { const a = PV.findIndex(x => x[0] === S.tab), b = PV.findIndex(x => x[0] === t); S.pvDir = b > a ? 'r' : 'l'; S.tab = t; S.menu = false; document.documentElement.classList.remove('navhid'); render(); scrollTo(0, 0); }
 function header() {
@@ -231,7 +235,7 @@ function header() {
   const dots = PV.map((t, k) => `<button type="button" class="pvd${k === ci ? ' on' : ''}${t[3] ? ' soon' : ''}" data-a="tab" data-t="${t[0]}" style="--c:${t[2]}" aria-label="${t[1]}${t[3] ? ' (připravuju)' : ''}"></button>`).join('');
   const tools = [['add', ICON.plus + 'Přidat záznam'], ['theme', (light ? '🌙 Tmavé' : '☀️ Světlé') + ' téma'], ['sound', (FX.isSound() ? '🔔 Zvuk zapnutý' : '🔕 Zvuk vypnutý')], ['calm', FX.isCalm() ? '🌙 Klidný režim zapnutý' : '✨ Animace zapnuté'], ['reload', ICON.reload + 'Obnovit data'], ['logout', ICON.out + (DEMO ? 'Ukončit ukázku' : 'Odhlásit')]];
   return `<header class="top pvtop"><div class="top-in">
-    <div class="brand"><img class="logo" src="img/logo-96.webp?v=8.31" alt="" width="40" height="40"><b class="wm pvwm">Portmonka</b>${DEMO ? '<span class="demo">UKÁZKA</span>' : ''}</div>
+    <div class="brand"><img class="logo" src="img/logo-96.webp?v=8.32" alt="" width="40" height="40"><b class="wm pvwm">Portmonka</b>${DEMO ? '<span class="demo">UKÁZKA</span>' : ''}</div>
     <button type="button" class="ibtn pvmore${S.menu ? ' on' : ''}" data-a="menu" aria-expanded="${!!S.menu}" aria-label="Nabídka: přidat, téma, zvuk, klidný režim, obnovit, odhlásit"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button></div>
     ${S.menu ? `<div class="pvmenu">${tools.map(([k, l], i) => `<button type="button" class="${i === 0 ? 'btn solid' : 'btn ghost'}" data-a="${k}">${l}</button>`).join('')}</div>` : ''}
     <nav class="pv" aria-label="Pohledy" style="--c:${cur[2]}">
@@ -245,7 +249,7 @@ let lastTab = null;
 function render() {
   const app = $('#app');
   if (!S.user) {
-    app.innerHTML = `<div class="wrap"><section class="login card"><img class="logo big" src="img/logo-96.webp?v=8.31" alt="Logo Portmonky" width="96" height="96">
+    app.innerHTML = `<div class="wrap"><section class="login card"><img class="logo big" src="img/logo-96.webp?v=8.32" alt="Logo Portmonky" width="96" height="96">
       <h1 class="wm">Portmonka</h1><p>Zvědavý účetní skřítek. Přihlas se přes Google, data se ukládají do tvého zabezpečeného prostoru ve Firestore.</p>
       <div class="btns" style="justify-content:center;margin-top:18px"><button type="button" class="btn solid" data-a="login">Přihlásit přes Google</button>
       <a class="btn ghost" href="?demo=1" style="text-decoration:none;display:inline-flex;align-items:center">Prohlédnout s ukázkovými daty</a></div></section></div>`;
@@ -263,11 +267,13 @@ function render() {
   else if (S.tab === 'domoveo') body = viewDomoveo();
   else if (S.tab === 'krypto') body = viewKrypto();
   else if (S.tab === 'faktury') body = viewFaktury(I);
+  else if (S.tab === 'obj') body = viewObj(I);
+  else if (S.tab === 'lab') body = viewLab(I);
   else body = viewSoon(S.tab);
   app.innerHTML = `<div class="wrap">${header()}${S.err ? `<div class="warnbox" style="margin-bottom:14px">${esc(S.err)}</div>` : ''}${body}
     <div class="foot">Portmonka 08 · ${DEMO ? 'ukázková data, nic se neukládá' : esc(S.user.email)} · Matematika = aplikace, interpretace = Skřítek.</div></div>`;
   const entering = lastTab !== S.tab; lastTab = S.tab; if (entering) app.classList.add('enter'); else app.classList.remove('enter');
-  FX.autoRoll(app, S.tab); FX.rollAll(app); OS.mountAll(app); TS.mountAll(app); startSky();
+  FX.autoRoll(app, S.tab); FX.rollAll(app); OS.mountAll(app); TS.mountAll(app); OBS.mountAll(app); LBS.mountAll(app); startSky();
 }
 
 /* ---------------- TEĎ ---------------- */
@@ -605,6 +611,25 @@ function viewSouhrn(I) {
     <div class="share">${src.map(s => `<i style="width:${s.total / all * 100}%;background:${SRC(s.source).color}"></i>`).join('')}</div>
     ${src.map(s => `<div class="row"><div class="l"><b style="color:${SRC(s.source).color}">${SI(s.source, 22)}${SRC(s.source).name}</b><span>proplaceno ${K(s.PAID)} · zbývá ${K(s.remaining)}${s.LOST ? ' · propadlo ' + K(s.LOST) : ''}</span></div><span class="mono">${K(s.total)}</span></div>`).join('')}
   </section></div>`;
+}
+/* ---------------- OBJEVITEL a LABORATOŘ (10. 12. 2026) ---------------- */
+// Stopy i scénáře počítají čisté moduly objevitel.js a laborator.js; tady jen data a uložení hravého stavu (config/objevy).
+function hravyCtx(I) { const T = today(); let krOpen = []; try { krOpen = KR.summary(krData(), T, {}).open; } catch (_) {} return { items: I, cases: S.cases, rok: S.rok, mesic: S.mesic, krOpen, today: T }; }
+async function saveObjevy(next) { S.objevy = next; if (store.saveObjevy) await store.saveObjevy(next); }
+OBS.setHooks({ save: saveObjevy });
+LBS.setHooks({ save: patch => saveObjevy(OB.unlockAlbum({ ...OB.normState(S.objevy), ...patch }, today()).state) });
+function viewObj(I) {
+  const T = today(), ctx = hravyCtx(I), prev = OB.normState(S.objevy);
+  const found = OB.discover(ctx), list = OB.place(OB.rank(found, prev.fb)).slice(0, 14);
+  const next = OB.visit(prev, found, T); if (next) saveObjevy(next).catch(e => console.warn('objevitel', e));
+  const st = next || prev;
+  return OBS.objHtml({ today: T, objevy: list, state: st, seenBefore: Object.fromEntries(Object.entries(prev.seen).filter(([, d]) => d < T)),
+    rhythm: OB.rhythmClock(I, T), riddle: OB.riddle(I, T), stats: { paid: I.filter(i => i.paidAt).length, cases: S.cases.length } });
+}
+function viewLab(I) {
+  const T = today(), ctx = hravyCtx(I), preset = S.labPreset || null; S.labPreset = null;
+  const st = OB.normState(S.objevy);
+  return LBS.labHtml({ today: T, base: LB.baseline(ctx), known: LB.known(I, T), preset, state: { vzorky: st.vzorky, labSaved: st.labSaved } });
 }
 function viewSoon(tab) {
   const pose = { cas: 'cas', obj: 'vzorec', lab: 'laborator' }[tab];
@@ -1214,6 +1239,7 @@ function handle(e) {
   const one = () => I().find(x => x.caseId === cid && x.id === iid);
   switch (a) {
     case 'tab': pvSet(el.dataset.t); break;
+    case 'lab-go': try { S.labPreset = JSON.parse(el.dataset.p || 'null'); } catch (_) { S.labPreset = null; } pvSet('lab'); break;
     case 'pv-prev': pvGo(-1); break;
     case 'pv-next': pvGo(1); break;
     case 'menu': S.menu = !S.menu; render(); break;
