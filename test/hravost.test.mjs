@@ -18,16 +18,30 @@ cases.push({ id: 'go99', source: 'GOORN', title: 'Nová', triggerDate: '2026-12-
 cases.push({ id: 'gr1', source: 'Grafika', title: 'Plakát', triggerDate: '2026-11-20', installments: [inst({ id: 'a', label: 'Zakázka', amountMinor: 500000, claimDate: '2026-11-20', invoicedAt: '2026-11-25', invoiceNo: '9/26' })] });
 const items = C.withStatus(C.flatten(cases), T);
 const rok = { '2026-09': { obdobi: '2026-09', schuzky: 20, uspesnostPct: 40, marzeMinor: 1500000 }, '2026-10': { obdobi: '2026-10', schuzky: 24, uspesnostPct: 35, marzeMinor: 1400000 }, '2026-11': { obdobi: '2026-11', schuzky: 22, uspesnostPct: 10, marzeMinor: 700000 }, '2026-12': { obdobi: '2026-12', schuzky: 5, uspesnostPct: 0, marzeMinor: 0, prubezne: true } };
-const ctx = { items, cases, rok, mesic: { schuzkySazba: 150 }, krOpen: [], today: T };
+const dny = {}; for (let k = 0; k < 28; k++) { const d = C.addDays(T, -k); if ((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7 < 5) dny[d] = { h: 2, z: 0, p: 0 }; }
+const ctx = { items, cases, rok, mesic: { schuzkySazba: 150, sazbaFiremni: 17, sazbaVlastni: 25 }, schuzky: { dny }, krOpen: [], today: T };
 
-test('baseline: tempo GOORN, Domoveo z uzavřených měsíců (běžný měsíc ne)', () => {
+test('baseline: GOORN z 26 týdnů, Domoveo z posledních 28 dní a dvou posledních měsíců', () => {
   const b = L.baseline(ctx);
   assert.equal(b.goW, 0.2, 'goW: 5 montáží za 26 týdnů');
   assert.equal(b.delay, 2); assert.equal(b.payDelay, 3);
   assert.equal(b.hasDm, true);
-  assert.ok(Math.abs(b.dmS - 22 / 4.33) < 0.11, 'dmS ' + b.dmS);
-  // vážená úspěšnost (20×40 + 24×35 + 22×10) / 66
-  assert.equal(b.dmU, Math.round((20 * 40 + 24 * 35 + 22 * 10) / 66));
+  assert.equal(b.dmS, 10, '20 pracovních dnů × 2 schůzky / 4 týdny');
+  assert.equal(b.dmU, Math.round((22 * 10 + 5 * 0) / 27), 'listopad + běžící prosinec, váženo schůzkami');
+  assert.equal(b.kapacita, 23); assert.equal(b.trzba, 1100000, 'bez zakázek předpoklad 11 000 Kč');
+  // marže z podpisu: 11 000 / 1,12 × 17 % ≈ 1 670 Kč
+  assert.equal(L.provizeNaPodpis(b, { trzba: 1120000, vl: 0 }), 170000);
+  assert.equal(L.provizeNaPodpis(b, { trzba: 1120000, vl: 100 }), 250000);
+});
+
+test('pauzy ubírají pracovní dny Domovea i montáže GOORN', () => {
+  const b = { ...L.baseline(ctx), dmS: 10, dmU: 60, goW: 1 }, kn = [], p = L.realParams(b);
+  const free = L.sim(p, b, kn, T, {}), plan = { pauzy: [{ od: '2026-12-16', do: '2027-01-05', co: 'vse' }, { od: '2026-12-16', do: '2027-01-15', co: 'goorn' }] };
+  const off = L.sim(p, b, kn, T, plan);
+  assert.ok(off.tot < free.tot);
+  assert.ok(!off.ev.some(e => e.src === 'GOORN' && e.gen && e.d < C.diffDays(T, '2027-01-20')), 'žádná nová montáž v zimní pauze');
+  assert.equal(L.monthWork(L.normPlan(plan), 'Domoveo.cz', '2026-12-01', T), 3 / 23, 'v prosinci zbývají 3 pracovní dny (11., 14., 15.)');
+  assert.deepEqual(L.normPlan({}).cil, { kc: 85000, do: '2027-06' });
 });
 
 test('known: jen nezaplacené a nepropadlé, očekávané datum podle pravidla', () => {
@@ -39,7 +53,7 @@ test('known: jen nezaplacené a nepropadlé, očekávané datum podle pravidla',
 
 test('scénář nikdy nemění realitu a realita = výchozí parametry', () => {
   const before = JSON.stringify(items), b = L.baseline(ctx), kn = L.known(items, T);
-  const real = L.sim(L.realParams(b), b, kn, T), more = L.sim({ ...L.realParams(b), goW: b.goW + 2 }, b, kn, T), none = L.sim({ shift: 0, goW: 0, delay: 0, dmS: 0, dmU: 0 }, b, kn, T);
+  const real = L.sim(L.realParams(b), b, kn, T), more = L.sim({ ...L.realParams(b), goW: b.goW + 2 }, b, kn, T), none = L.sim({ ...L.realParams(b), goW: 0, dmS: 0 }, b, kn, T);
   assert.equal(JSON.stringify(items), before);
   assert.ok(more.tot > real.tot);
   assert.equal(none.tot, kn.filter(k => k.d <= none.horizon).reduce((a, k) => a + k.a, 0));
@@ -50,16 +64,19 @@ test('scénář nikdy nemění realitu a realita = výchozí parametry', () => {
 test('mlha: stejné semínko = stejné cesty, cesty nikdy neklesají', () => {
   const b = L.baseline(ctx), kn = L.known(items, T);
   const a = L.fog(b, kn, T, 3), c = L.fog(b, kn, T, 3), d = L.fog(b, kn, T, 4);
-  assert.equal(a.paths.length, 120); assert.equal(a.paths[0].length, 13);
+  assert.equal(a.paths.length, 120); assert.equal(a.paths[0].length, 13); assert.equal(a.monthly[0].length, 12);
+  assert.ok(a.monthly.every((r, i) => r.every((v, m) => Math.abs(a.paths[i][m + 1] - a.paths[i][m] - v) < 1)));
+  const lo = L.pathAt(a, .1), hi = L.pathAt(a, .9); assert.ok(a.paths[lo][12] <= a.paths[hi][12]);
   assert.deepEqual(a.paths, c.paths); assert.notDeepEqual(a.paths, d.paths);
   assert.ok(a.paths.every(r => r.every((v, i) => i === 0 || v >= r[i - 1])));
   assert.ok(L.quantile(a.paths, 12, .1) <= L.quantile(a.paths, 12, .9));
   assert.equal(L.probAtLeast(a.paths, 12, 0), 100);
 });
 
-test('zpětný lektvar: GOORN = cíl / (4,33 × 3 190 Kč)', () => {
+test('zpětný lektvar: GOORN = cíl / (4,33 × 3 190 Kč), Domoveo proti kapacitě', () => {
   const b = L.baseline(ctx), r = L.reverse(5000000, b);
-  assert.equal(r.recipes[0].goW, Math.round(5000000 / (4.33 * 319000) * 10) / 10);
+  assert.equal(r.recipes.find(x => x.id === 'go').goW, Math.round(5000000 / (4.33 * 319000) * 10) / 10);
+  const dm = r.recipes.find(x => x.id === 'dm'); assert.equal(dm.ratio, Math.round(dm.dmS / 23 * 100) / 100);
   assert.equal(r.recipes.length, 3);
   assert.ok(['ok', 'edge', 'scifi'].includes(r.recipes[1].verdict));
 });

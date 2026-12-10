@@ -1,7 +1,7 @@
 // Objevitel – deterministické detektory „stop“ nad skutečnými daty. Bez DOM, bez zápisu.
 // Stopa = hypotéza / otázka s důkazy, nikdy fakt (07 MASTER §15, TECH §17). Každá ukáže, z čeho vznikla.
-import { addDays, diffDays, isIso, startOfWeek, startOfMonth, endOfMonth, addMonths, status, expectedPayDate, expectedClaim, ST, SOURCES, fmtKc, fmtDate, fmtDateShort, monShort } from './core.js?v=8.32';
-import { baseline, dmMonthMinor } from './laborator.js?v=8.32';
+import { addDays, diffDays, isIso, startOfWeek, startOfMonth, endOfMonth, addMonths, status, expectedPayDate, expectedClaim, ST, SOURCES, fmtKc, fmtDate, fmtDateShort, monShort } from './core.js?v=8.33';
+import { baseline, dmMonthMinor, realParams, provizeNaPodpis } from './laborator.js?v=8.33';
 
 export const CATS = {
   prusecik: { name: 'Průsečík', color: 'var(--gold)', elf: 'prusecik' },
@@ -134,10 +134,9 @@ function prodleva(items, T) {
   const slow = xs.filter(x => x.lag >= 7).sort((a, b) => b.lag - a.lag), money = sum(xs);
   return { id: 'prodleva-' + Math.round(lag), cat: 'cokdyby', src: xs.filter(x => x.source === 'GOORN').length >= xs.length / 2 ? 'GOORN' : 'Pro-Factor', when: -30, conf: 70,
     title: 'Faktura v den nároku = peníze o ' + Math.round(lag) + ' ' + plural(Math.round(lag), 'den', 'dny', 'dní') + ' dřív',
-    text: 'Za poslední rok jsi fakturoval v průměru ' + Math.round(lag) + ' dní po vzniku nároku. Peníze se tím nezvětší – jen by ' + K(money) + ' přišlo dřív. Vyzkoušej si to v Laboratoři.',
+    text: 'Za poslední rok jsi fakturoval v průměru ' + Math.round(lag) + ' dní po vzniku nároku. Peníze se tím nezvětší – jen by ' + K(money) + ' přišlo dřív. Stačí fakturovat hned po montáži.',
     chart: { label: 'DNY OD NÁROKU DO FAKTURY (posledních ' + Math.min(12, xs.length) + ')', v: xs.slice(-12).map(x => x.lag), hi: xs.slice(-12).map((x, k) => x.lag >= 7 ? k : -1).filter(k => k >= 0) },
-    ev: [xs.length + ' faktur GOORN a Pro-Factor za rok, průměr ' + Math.round(lag) + ' dní', ...slow.slice(0, 2).map(x => x.title + ': ' + x.lag + ' dní'), 'Splatnost: faktura → platba ≈ 3 dny'],
-    lab: { tab: 'stul', recipe: 'fast' } };
+    ev: [xs.length + ' faktur GOORN a Pro-Factor za rok, průměr ' + Math.round(lag) + ' dní', ...slow.slice(0, 2).map(x => x.title + ': ' + x.lag + ' dní'), 'Splatnost: faktura → platba ≈ 3 dny'] };
 }
 function dnyTydne(cases, T) {
   const out = [];
@@ -189,11 +188,11 @@ function nejlepsiMesic(items, T) {
 }
 function domoveoCil(b) {
   if (!b.hasDm || b.dmU >= 60) return null;
-  const now = dmMonthMinor(b, b.dmS, b.dmU), tgt = dmMonthMinor(b, b.dmS, 60), extra = tgt - now; if (extra < 100000) return null;
+  const R = realParams(b), now = dmMonthMinor(b, R), tgt = dmMonthMinor(b, { ...R, dmU: 60 }), extra = tgt - now; if (extra < 100000) return null;
   return { id: 'dmcil-' + b.dmU, cat: 'cokdyby', src: 'Domoveo.cz', when: 30, conf: 60,
     title: 'Kdyby úspěšnost Domovea byla 60 %…', text: '…při dnešním tempu ' + String(b.dmS).replace('.', ',') + ' schůzek týdně by to bylo zhruba o ' + K(extra) + ' měsíčně víc (dnes ' + b.dmU + ' %).',
     chart: { label: 'MARŽE DOMOVEO ZA MĚSÍC · DNES vs. 60 % (Kč)', v: [Math.round(now / 100), Math.round(tgt / 100)], hi: [1], names: ['dnes', '60 %'] },
-    ev: ['Průměrná provize na podpis ≈ ' + K(b.dmV), 'Odměna za schůzku ' + K(b.sazba), ...b.notes.filter(n => /^Domoveo/.test(n))], lab: { tab: 'stul', p: { dmU: 60 } } };
+    ev: ['Průměrná marže na podpis ≈ ' + K(provizeNaPodpis(b, R)) + ' (tržba ' + K(b.trzba) + ' s DPH)', 'Odměna za schůzku ' + K(b.sazba), ...b.notes.filter(n => /^(Domoveo|úspěšnost)/.test(n))], lab: { tab: 'stul', p: { dmU: 60 } } };
 }
 
 /* ---------- všechny stopy ---------- */
@@ -223,24 +222,26 @@ export function place(list) {
 }
 
 /* ---------- Rytmus peněz: rok jako hodiny ---------- */
-export const RING_SRC = ['Pro-Factor', 'GOORN', 'Domoveo.cz', 'Grafika', 'Krypto'];
-export function rhythmClock(items, T) {
-  const from = addDays(T, -365), xs = paidIn(items, from, T).filter(i => RING_SRC.includes(i.source));
+export const RING_SRC = ['Domoveo.cz', 'GOORN', 'Krypto', 'Pro-Factor', 'Grafika'];
+// krLots: nákupy krypta (config/krypto.lots) – vklad se v hodinách bere jako platba (Myrda 10. 12. 2026)
+export function rhythmClock(items, T, krLots = []) {
+  const from = addDays(T, -365), xs = paidIn(items, from, T).filter(i => RING_SRC.includes(i.source))
+    .concat((krLots || []).filter(l => isIso(l.date) && l.date > from && l.date <= T && Number(l.costMinor) > 0).map(l => ({ source: 'Krypto', paidAt: l.date, amountMinor: Number(l.costMinor), vklad: true })));
   const doy = d => (Date.parse(d + 'T00:00:00Z') - Date.parse(d.slice(0, 4) + '-01-01T00:00:00Z')) / 864e5;
   const yLen = y => (y % 4 === 0 ? 366 : 365);
-  const byDay = {}; for (const i of xs) { const k = i.source + '|' + i.paidAt; (byDay[k] = byDay[k] || { src: i.source, d: i.paidAt, a: 0, n: 0 }); byDay[k].a += i.amountMinor; byDay[k].n++; }
+  const byDay = {}; for (const i of xs) { const k = i.source + '|' + i.paidAt + (i.vklad ? '|v' : ''); (byDay[k] = byDay[k] || { src: i.source, d: i.paidAt, a: 0, n: 0, vklad: !!i.vklad }); byDay[k].a += i.amountMinor; byDay[k].n++; }
   const dots = Object.values(byDay).map(p => ({ ...p, f: doy(p.d) / yLen(+p.d.slice(0, 4)), old: p.d.slice(0, 4) < T.slice(0, 4) }));
   const srcs = RING_SRC.filter(s => dots.some(d => d.src === s)).map(s => {
-    const r = rhythmOf(items, T, s), ds = dots.filter(d => d.src === s), mon = {};
+    const r = rhythmOf(items, T, s), ds = dots.filter(d => d.src === s), mon = {}, vk = ds.filter(d => d.vklad);
     for (const d of ds) { const m = d.d.slice(0, 7); mon[m] = (mon[m] || 0) + d.a; }
     const best = Object.entries(mon).sort((a, b) => b[1] - a[1])[0];
-    return { src: s, total: ds.reduce((a, d) => a + d.a, 0), count: ds.reduce((a, d) => a + d.n, 0), mean: r.mean, cv: r.cv, silence: r.silence, best: best ? { m: best[0], v: best[1] } : null };
+    return { src: s, total: ds.reduce((a, d) => a + d.a, 0), count: ds.reduce((a, d) => a + d.n, 0), mean: r.mean, cv: r.cv, silence: r.silence, best: best ? { m: best[0], v: best[1] } : null, vklady: { n: vk.length, a: vk.reduce((x, d) => x + d.a, 0) } };
   });
   return { today: T, hand: doy(T) / yLen(+T.slice(0, 4)), dots, srcs, total: dots.reduce((a, d) => a + d.a, 0) };
 }
 export function rhythmNote(s) {
   if (!s) return '';
-  const parts = [sname(s.src) + ': ' + s.count + ' ' + plural(s.count, 'platba', 'platby', 'plateb') + ' za 12 měsíců, ' + K(s.total) + '.'];
+  const parts = [sname(s.src) + ': ' + s.count + ' ' + plural(s.count, 'platba', 'platby', 'plateb') + ' za 12 měsíců, ' + K(s.total) + '.' + (s.vklady && s.vklady.n ? ' Z toho ' + s.vklady.n + ' ' + plural(s.vklady.n, 'vklad', 'vklady', 'vkladů') + ' do krypta (' + K(s.vklady.a) + ').' : '')];
   if (s.mean) parts.push(s.cv <= 0.45 ? 'Tiká pravidelně – zhruba každých ' + s.mean + ' dní.' : 'Rytmus je nepravidelný (průměrně po ' + s.mean + ' dnech, ale hodně kolísá).');
   if (s.silence && s.silence.days >= 20) parts.push('Nejdelší ticho: ' + s.silence.days + ' dní (' + fmtDateShort(s.silence.from) + ' – ' + fmtDateShort(s.silence.to) + ').');
   if (s.best) parts.push('Nejsilnější měsíc: ' + MONF[+s.best.m.slice(5, 7) - 1] + ' ' + s.best.m.slice(0, 4) + ' (' + K(s.best.v) + ').');
@@ -296,7 +297,7 @@ export function visit(state, objevy, T) {
 }
 export function normState(x) {
   const s = x || {};
-  return { fb: s.fb || {}, seen: s.seen || {}, cats: s.cats || {}, album: s.album || {}, streak: s.streak || { n: 0, last: null }, hadanka: s.hadanka || null, labSaved: s.labSaved || 0, vzorky: s.vzorky || [], visits: s.visits || 0, lastVisit: s.lastVisit || null, triple: s.triple || null, hits: s.hits || 0 };
+  return { fb: s.fb || {}, seen: s.seen || {}, cats: s.cats || {}, album: s.album || {}, streak: s.streak || { n: 0, last: null }, hadanka: s.hadanka || null, labSaved: s.labSaved || 0, vzorky: s.vzorky || [], visits: s.visits || 0, lastVisit: s.lastVisit || null, triple: s.triple || null, hits: s.hits || 0, plan: s.plan || null };
 }
 export function unlockAlbum(state, T) { const s = normState(state); let ch = false; for (const c of ALBUM) if (!s.album[c.id] && c.test(s)) { s.album[c.id] = T; ch = true; } return { state: s, changed: ch }; }
 // zápis hádanky: série = po sobě jdoucí dny s trefou
