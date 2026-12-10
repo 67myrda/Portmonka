@@ -1,19 +1,19 @@
 // Portmonka 08 – UI nad deterministickým jádrem (core.js) a datovou vrstvou (store.js).
-import * as C from './core.js?v=8.32';
-import { createFirestoreStore, createMemoryStore } from './store.js?v=8.32';
-import * as O from './orbit.js?v=8.32';
-import * as U from './uroda.js?v=8.32';
-import * as DM from './domoveo.js?v=8.32';
-import * as INV from './invoice.js?v=8.32';
-import * as KR from './krypto.js?v=8.32';
-import * as FX from './fx.js?v=8.32';
-import * as OS from './orbitscene.js?v=8.32';
-import * as TS from './timescene.js?v=8.32';
-import { startSky } from './sky.js?v=8.32';
-import * as OB from './objevitel.js?v=8.32';
-import * as LB from './laborator.js?v=8.32';
-import * as OBS from './objscene.js?v=8.32';
-import * as LBS from './labscene.js?v=8.32';
+import * as C from './core.js?v=8.33';
+import { createFirestoreStore, createMemoryStore } from './store.js?v=8.33';
+import * as O from './orbit.js?v=8.33';
+import * as U from './uroda.js?v=8.33';
+import * as DM from './domoveo.js?v=8.33';
+import * as INV from './invoice.js?v=8.33';
+import * as KR from './krypto.js?v=8.33';
+import * as FX from './fx.js?v=8.33';
+import * as OS from './orbitscene.js?v=8.33';
+import * as TS from './timescene.js?v=8.33';
+import { startSky } from './sky.js?v=8.33';
+import * as OB from './objevitel.js?v=8.33';
+import * as LB from './laborator.js?v=8.33';
+import * as OBS from './objscene.js?v=8.33';
+import * as LBS from './labscene.js?v=8.33';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 const S = { podklady: {}, goornAdresy: {}, invoiceCfg: null, invoices: [], showInvCfg: false, tab: 'ted', user: null, cases: [], offers: null, uroda: null, schuzky: null, mesic: null, nabidkyDny: null, orbitSaved: null, dmView: 'week', dmAnchor: null, urView: 'week', urAnchor: null, urSpan: 6, grp: 'month', collapsed: new Set(), opened: new Set(), loaded: false, filter: 'all', q: '', open: null, incMode: 'month', sel: new Set(), showWhy: false, busy: false, err: null };
@@ -33,8 +33,8 @@ const ICON = {
   reload: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>'
 };
 const MARK = '<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="11" width="34" height="24" rx="8" fill="none" stroke="#5eead4" stroke-width="3"></rect><path d="M11 11 C11 4 29 4 29 11" fill="none" stroke="#b493ff" stroke-width="3" stroke-linecap="round"></path><circle cx="20" cy="23" r="4" fill="#5eead4"></circle><circle cx="31" cy="6" r="2" fill="#f5b84a"></circle></svg>';
-const ELF = (pose = 'klid', size = 96) => `<img class="elfimg" src="img/elf/${pose}.webp?v=8.32" alt="Skřítek Portmonky" width="${size}" height="${size}" loading="lazy">`;
-const SI = (s, sz = 22) => SRC(s).icon ? `<img class="si" src="img/src/${SRC(s).icon}.webp?v=8.32" alt="" width="${sz}" height="${sz}" loading="lazy">` : SRC(s).emoji ? `<span class="si si-e" style="font-size:${Math.round(sz * .8)}px" aria-hidden="true">${SRC(s).emoji}</span>` : '';
+const ELF = (pose = 'klid', size = 96) => `<img class="elfimg" src="img/elf/${pose}.webp?v=8.33" alt="Skřítek Portmonky" width="${size}" height="${size}" loading="lazy">`;
+const SI = (s, sz = 22) => SRC(s).icon ? `<img class="si" src="img/src/${SRC(s).icon}.webp?v=8.33" alt="" width="${sz}" height="${sz}" loading="lazy">` : SRC(s).emoji ? `<span class="si si-e" style="font-size:${Math.round(sz * .8)}px" aria-hidden="true">${SRC(s).emoji}</span>` : '';
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2600); }
 
@@ -220,7 +220,7 @@ function openKrUnsell(id) {
 /* ---------------- kostra ---------------- */
 // Pohledy: velký barevný název uprostřed, okolní názvy v jedné řadě se zmenšují a překrývají; tečky, šipky, tažení prstem (7. 12. 2026)
 const PV = [['ted', 'Teď', '#5eead4'], ['orbit', 'Orbit', '#93a5ff'], ['uroda', 'Úroda', '#86efac'], ['domoveo', 'Domoveo', '#6ea8ff'], ['prijem', 'Příjem', '#f5b84a'], ['pripady', 'Případy', '#f0abfc'],
-  ['souhrn', 'Souhrn', '#c084fc'], ['faktury', 'Faktury', '#fb923c'], ['krypto', 'Krypto', '#fbbf24'], ['obj', 'Objevitel', '#7dd3fc'], ['lab', 'Laboratoř', '#bef264']];
+  ['souhrn', 'Souhrn', '#c084fc'], ['faktury', 'Faktury', '#fb923c'], ['krypto', 'Krypto', '#fbbf24'], ['obj', 'Objevitel', '#7dd3fc'], ['lab', 'Laboratoř', '#bef264'], ['help', 'Vysvětlivky', '#f0abfc']];
 function pvGo(d) { const i = PV.findIndex(t => t[0] === S.tab), n = Math.max(0, Math.min(PV.length - 1, (i < 0 ? 0 : i) + d)); if (PV[n][0] === S.tab) return; pvSet(PV[n][0]); }
 function pvSet(t) { const a = PV.findIndex(x => x[0] === S.tab), b = PV.findIndex(x => x[0] === t); S.pvDir = b > a ? 'r' : 'l'; S.tab = t; S.menu = false; document.documentElement.classList.remove('navhid'); render(); scrollTo(0, 0); }
 function header() {
@@ -233,9 +233,9 @@ function header() {
     const x = Math.round(pos[d]), sc = scl(ad), op = d === 0 ? 1 : Math.max(.2, .8 - ad * .15);
     return `<button type="button" class="pvn${d === 0 ? ' on' : ''}${t[3] ? ' soon' : ''}" data-a="tab" data-t="${t[0]}" style="--x:${x}px;--s:${sc};--o:${op};--c:${t[2]};z-index:${10 - ad}"${d === 0 ? ' aria-current="page"' : ''} tabindex="${ad > 2 ? -1 : 0}">${t[1]}</button>`; }).join('');
   const dots = PV.map((t, k) => `<button type="button" class="pvd${k === ci ? ' on' : ''}${t[3] ? ' soon' : ''}" data-a="tab" data-t="${t[0]}" style="--c:${t[2]}" aria-label="${t[1]}${t[3] ? ' (připravuju)' : ''}"></button>`).join('');
-  const tools = [['add', ICON.plus + 'Přidat záznam'], ['theme', (light ? '🌙 Tmavé' : '☀️ Světlé') + ' téma'], ['sound', (FX.isSound() ? '🔔 Zvuk zapnutý' : '🔕 Zvuk vypnutý')], ['calm', FX.isCalm() ? '🌙 Klidný režim zapnutý' : '✨ Animace zapnuté'], ['reload', ICON.reload + 'Obnovit data'], ['logout', ICON.out + (DEMO ? 'Ukončit ukázku' : 'Odhlásit')]];
+  const tools = [['add', ICON.plus + 'Přidat záznam'], ['theme', (light ? '🌙 Tmavé' : '☀️ Světlé') + ' téma'], ['sound', (FX.isSound() ? '🔔 Zvuk zapnutý' : '🔕 Zvuk vypnutý')], ['calm', FX.isCalm() ? '🌙 Klidný režim zapnutý' : '✨ Animace zapnuté'], ['help-go', '❓ Vysvětlivky'], ['reload', ICON.reload + 'Obnovit data'], ['logout', ICON.out + (DEMO ? 'Ukončit ukázku' : 'Odhlásit')]];
   return `<header class="top pvtop"><div class="top-in">
-    <div class="brand"><img class="logo" src="img/logo-96.webp?v=8.32" alt="" width="40" height="40"><b class="wm pvwm">Portmonka</b>${DEMO ? '<span class="demo">UKÁZKA</span>' : ''}</div>
+    <div class="brand"><img class="logo" src="img/logo-96.webp?v=8.33" alt="" width="40" height="40"><b class="wm pvwm">Portmonka</b>${DEMO ? '<span class="demo">UKÁZKA</span>' : ''}</div>
     <button type="button" class="ibtn pvmore${S.menu ? ' on' : ''}" data-a="menu" aria-expanded="${!!S.menu}" aria-label="Nabídka: přidat, téma, zvuk, klidný režim, obnovit, odhlásit"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button></div>
     ${S.menu ? `<div class="pvmenu">${tools.map(([k, l], i) => `<button type="button" class="${i === 0 ? 'btn solid' : 'btn ghost'}" data-a="${k}">${l}</button>`).join('')}</div>` : ''}
     <nav class="pv" aria-label="Pohledy" style="--c:${cur[2]}">
@@ -249,7 +249,7 @@ let lastTab = null;
 function render() {
   const app = $('#app');
   if (!S.user) {
-    app.innerHTML = `<div class="wrap"><section class="login card"><img class="logo big" src="img/logo-96.webp?v=8.32" alt="Logo Portmonky" width="96" height="96">
+    app.innerHTML = `<div class="wrap"><section class="login card"><img class="logo big" src="img/logo-96.webp?v=8.33" alt="Logo Portmonky" width="96" height="96">
       <h1 class="wm">Portmonka</h1><p>Zvědavý účetní skřítek. Přihlas se přes Google, data se ukládají do tvého zabezpečeného prostoru ve Firestore.</p>
       <div class="btns" style="justify-content:center;margin-top:18px"><button type="button" class="btn solid" data-a="login">Přihlásit přes Google</button>
       <a class="btn ghost" href="?demo=1" style="text-decoration:none;display:inline-flex;align-items:center">Prohlédnout s ukázkovými daty</a></div></section></div>`;
@@ -269,6 +269,7 @@ function render() {
   else if (S.tab === 'faktury') body = viewFaktury(I);
   else if (S.tab === 'obj') body = viewObj(I);
   else if (S.tab === 'lab') body = viewLab(I);
+  else if (S.tab === 'help') body = viewHelp();
   else body = viewSoon(S.tab);
   app.innerHTML = `<div class="wrap">${header()}${S.err ? `<div class="warnbox" style="margin-bottom:14px">${esc(S.err)}</div>` : ''}${body}
     <div class="foot">Portmonka 08 · ${DEMO ? 'ukázková data, nic se neukládá' : esc(S.user.email)} · Matematika = aplikace, interpretace = Skřítek.</div></div>`;
@@ -614,7 +615,7 @@ function viewSouhrn(I) {
 }
 /* ---------------- OBJEVITEL a LABORATOŘ (10. 12. 2026) ---------------- */
 // Stopy i scénáře počítají čisté moduly objevitel.js a laborator.js; tady jen data a uložení hravého stavu (config/objevy).
-function hravyCtx(I) { const T = today(); let krOpen = []; try { krOpen = KR.summary(krData(), T, {}).open; } catch (_) {} return { items: I, cases: S.cases, rok: S.rok, mesic: S.mesic, krOpen, today: T }; }
+function hravyCtx(I) { const T = today(); let krOpen = []; try { krOpen = KR.summary(krData(), T, {}).open; } catch (_) {} return { items: I, cases: S.cases, rok: S.rok, mesic: S.mesic, schuzky: S.schuzky, krOpen, today: T }; }
 async function saveObjevy(next) { S.objevy = next; if (store.saveObjevy) await store.saveObjevy(next); }
 OBS.setHooks({ save: saveObjevy });
 LBS.setHooks({ save: patch => saveObjevy(OB.unlockAlbum({ ...OB.normState(S.objevy), ...patch }, today()).state) });
@@ -624,12 +625,45 @@ function viewObj(I) {
   const next = OB.visit(prev, found, T); if (next) saveObjevy(next).catch(e => console.warn('objevitel', e));
   const st = next || prev;
   return OBS.objHtml({ today: T, objevy: list, state: st, seenBefore: Object.fromEntries(Object.entries(prev.seen).filter(([, d]) => d < T)),
-    rhythm: OB.rhythmClock(I, T), riddle: OB.riddle(I, T), stats: { paid: I.filter(i => i.paidAt).length, cases: S.cases.length } });
+    rhythm: OB.rhythmClock(I, T, (krData() || {}).lots || []), riddle: OB.riddle(I, T), stats: { paid: I.filter(i => i.paidAt).length, cases: S.cases.length } });
 }
 function viewLab(I) {
   const T = today(), ctx = hravyCtx(I), preset = S.labPreset || null; S.labPreset = null;
   const st = OB.normState(S.objevy);
-  return LBS.labHtml({ today: T, base: LB.baseline(ctx), known: LB.known(I, T), preset, state: { vzorky: st.vzorky, labSaved: st.labSaved } });
+  return LBS.labHtml({ today: T, base: LB.baseline(ctx), known: LB.known(I, T), preset, plan: st.plan, state: { vzorky: st.vzorky, labSaved: st.labSaved } });
+}
+/* ---------------- VYSVĚTLIVKY (v8.33) ---------------- */
+function viewHelp() {
+  const sec = (id, title, color, items) => `<section class="card hlp" id="hlp-${id}"><h2 class="obh3" style="color:${color}">${title}</h2>${items.map(([h, t]) => `<details class="hlpi"><summary>${h}</summary><p>${t}</p></details>`).join('')}</section>`;
+  return `<section class="card hlp"><div class="k">Vysvětlivky</div><h2 class="obh" style="color:#f0abfc">Jak to funguje</h2>
+    <p class="meta">Ťukni na otázku a rozbalí se odpověď. Obecně platí: <b>čísla</b> počítá appka ze skutečných dat, <b>Skřítek</b> je jen vykládá. Co je označené ≈ nebo „ODHAD · NE GARANCE“, je odhad, ne nárok.</p>
+    <div class="btns"><a class="btn ghost" href="#hlp-obj">Objevitel</a><a class="btn ghost" href="#hlp-lab">Laboratoř</a><a class="btn ghost" href="#hlp-mlha">Mlha a Lektvar</a></div></section>
+  ${sec('obj', 'Objevitel', 'var(--mint)', [
+    ['Co je stopa?', 'Něco, čeho si appka všimla ve tvých platbách a případech: týden, kdy se sejde víc plateb, pravidelný rytmus, faktura, která čeká moc dlouho, propad úspěšnosti… Stopa je <b>hypotéza nebo otázka, ne fakt</b>. Každou najde pevný výpočet (žádná AI), takže stejná data dají vždy stejné stopy.'],
+    ['Jak číst Sonar (radar)?', 'Každá tečka je jedna stopa. <b>Barva</b> = kategorie (Průsečík, Vzorec, Něco mi nesedí, Co kdyby…, Malé tajemství, Otázka, Myšlenkový experiment). <b>Výseč</b> = zdroj (GOORN, Domoveo, Pro-Factor, Krypto, Grafika; nahoře „všechny zdroje“). <b>Vzdálenost od středu</b> = jak daleko v čase je (týden, měsíc, čtvrtletí, rok). Paprsek oběhne za 6 s a rozsvítí, co míjí. Zlatý bod = nová stopa od minula.'],
+    ['Co znamená „Jistota stopy“?', 'Jak moc data stopu podporují: víc případů a pravidelnější čísla = vyšší jistota. Stopy z krátké řady (třeba Domoveo, kde máš zatím pár měsíců) mají jistotu nižší.'],
+    ['Proč to vidím?', 'Tlačítko ukáže důkazy: z jakých plateb, dat a výpočtu stopa vznikla. Druhým ťuknutím se vrátí graf.'],
+    ['Sedí / Nesedí', 'Tvoje zpětná vazba se ukládá. „Sedí“ – podobné stopy se budou ukazovat výš. „Nesedí“ – stopa zmizí a celá kategorie se trochu ztiší.'],
+    ['Rytmus peněz', 'Rok jako hodiny: nahoře leden, po směru ručiček měsíce. Každý prstenec je jeden zdroj (zvenku Domoveo, GOORN, Krypto, Pro-Factor, Grafika), každá tečka jedna platba – čím větší, tím víc peněz. Ručička ukazuje dnešek; tečky za ní jsou z loňska (slabší). U Krypta se počítají i vklady (nákupy). Ťukni na zdroj a uvidíš jeho rytmus, nejdelší ticho a nejsilnější měsíc.'],
+    ['Hádanka dne', 'Jednou denně: tipni si posuvníkem a dej Odhalit. Odpověď je vždy <b>fakt z dat</b> (např. kolik letos přišlo). Trefa = do ±10 %. Trefy za sebou tvoří sérii.'],
+    ['Album objevů', '12 karet: za každou kategorii stopy, za pět „Sedí“, za tři trefy v hádance, za tři vzorky v Laboratoři, za trojitý průsečík… a jedna tajná. Získané karty zůstávají natrvalo.']
+  ])}
+  ${sec('lab', 'Laboratoř – Míchací stůl', 'var(--vio)', [
+    ['K čemu to je?', 'Zkoušíš „co kdyby“: pohneš baňkou a hned vidíš, jak by vypadalo příštích 6 měsíců. <b>Scénář nikdy nic nezapíše</b> – skutečná data zůstanou, jak jsou.'],
+    ['Odkud jsou čísla „realita“?', 'Ze tvých dat: schůzky Domovea = provedené schůzky za posledních 28 dní (÷ 4), úspěšnost = poslední dva měsíce z ročního přehledu Domovea (včetně běžícího), tržba a podíl vlastních klientů = podepsané zakázky za 90 dní, GOORN = montáže za 26 týdnů. Odkud přesně, je napsané pod grafem.'],
+    ['Baňky', '<b>Schůzky za týden</b> (do kapacity 23) · <b>úspěšnost nabídek</b> (kolik schůzek skončí podpisem) · <b>průměrná tržba na zakázku</b> s DPH · <b>vlastní klienti</b> (z nich je provize 25 % místo 17 %) · <b>GOORN montáže za týden</b>. Marže z podpisu = tržba bez DPH × provize; k tomu odměna za každou schůzku.'],
+    ['Realita a Scénář (tečky)', 'Horní čára = co přijde podle dnešních čísel, dolní = s tvými baňkami. Každá tečka je platba v den, kdy přibližně přijde (barva = zdroj, čárkovaná = jen očekávaná po plánovaném servisu). Sloupce dole porovnávají měsíce.'],
+    ['Recepty a vzorky', 'Recepty jsou hotové směsi (Zlý měsíc, Plný kalendář, Víc doporučení, Turbo GOORN, Chiméra – všichni podepíší). „Uložit vzorek“ si zapamatuje tvou směs jako A, B nebo C; ťuknutím na zkumavku se vrátí.'],
+    ['Můj plán – cíl, volno a pauzy', 'Cíl (např. 85 000 Kč měsíčně do června 2027) a období, kdy se nepracuje: dovolená (vše), zimní pauza GOORN, pauza Domovea. Pauzy ubírají pracovní dny v realitě, ve scénářích i v Mlze. Plán se ukládá.']
+  ])}
+  ${sec('mlha', 'Mlha budoucnosti a Zpětný lektvar', 'var(--gold)', [
+    ['Co je 120 možných roků?', 'Budoucnost není jedna čára. Appka 120× „přehraje“ příštích 12 měsíců: v každé verzi se počet schůzek, úspěšnost a montáže trochu náhodně liší kolem tvých dnešních čísel. Každá čára = jeden možný průběh měsíčních příjmů. Kde je čar hodně, je to pravděpodobné.'],
+    ['Jak číst graf', 'Bílá čára = typický (prostřední) průběh. Tmavší pás = polovina všech verzí, světlejší pás = 90 % verzí. Zlatá čárkovaná = tvůj cíl. Zvýrazněný sloupec = měsíc, do kterého cíl chceš.'],
+    ['Šance na cíl', 'Kolik ze 120 verzí v měsíci cíle dosáhne aspoň cílové částky. 40 % = ve 48 verzích ze 120.'],
+    ['Ukaž jeden rok', 'Smolný (horších 10 %), Typický (prostřední), Šťastný (lepších 10 %) nebo Náhodný: rozsvítí jednu konkrétní čáru a vypíše její čísla po měsících. Zamíchat osud = nových 120 verzí.'],
+    ['Podívat se do', 'Posuvník vybere měsíc; vpravo uvidíš, jak se verze v tom měsíci rozdělily (nahoře víc, dole míň), a šanci na cíl právě v něm.'],
+    ['Zpětný lektvar', 'Nastavíš, kolik chceš měsíčně, a Skřítek spočítá, kolik schůzek Domoveo (při dnešní úspěšnosti a tržbě) nebo montáží GOORN by to chtělo. Zvládnutelné = do 80 % kapacity, na hraně = do 100 %, sci-fi = nad kapacitu. Cíl se propíše i do Mlhy.']
+  ])}`;
 }
 function viewSoon(tab) {
   const pose = { cas: 'cas', obj: 'vzorec', lab: 'laborator' }[tab];
@@ -1239,6 +1273,7 @@ function handle(e) {
   const one = () => I().find(x => x.caseId === cid && x.id === iid);
   switch (a) {
     case 'tab': pvSet(el.dataset.t); break;
+    case 'help-go': pvSet('help'); break;
     case 'lab-go': try { S.labPreset = JSON.parse(el.dataset.p || 'null'); } catch (_) { S.labPreset = null; } pvSet('lab'); break;
     case 'pv-prev': pvGo(-1); break;
     case 'pv-next': pvGo(1); break;

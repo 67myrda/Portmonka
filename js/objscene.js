@@ -1,13 +1,13 @@
 // Objevitel – scéna: Sonar stop, karta stopy s důkazy, Rytmus peněz, Hádanka dne, Album. Data spočítá objevitel.js,
 // tady je jen zobrazení a hra. Zápis (zpětná vazba, hádanka) jde přes háček setHooks({ save }), nic jiného nemění.
-import { isCalm, buzz, confetti, mid, ding } from './fx.js?v=8.32';
-import * as O from './objevitel.js?v=8.32';
+import { isCalm, buzz, confetti, mid, ding } from './fx.js?v=8.33';
+import * as O from './objevitel.js?v=8.33';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kc = minor => Math.round((Number(minor) || 0) / 100).toLocaleString('cs-CZ').replace(/ /g, ' ') + ' Kč';
 const SRCC = { 'Pro-Factor': 'var(--c-pf)', 'GOORN': 'var(--c-go)', 'Domoveo.cz': 'var(--c-dm)', 'Grafika': 'var(--c-gr)', 'Krypto': 'var(--c-kr)', '*': 'var(--fg2)' };
 const SRCN = { 'Pro-Factor': 'Pro-Factor', 'GOORN': 'GOORN', 'Domoveo.cz': 'Domoveo', 'Grafika': 'Grafika', 'Krypto': 'Krypto', '*': 'Všechny zdroje' };
-const ELF = p => `img/elf/${p}.webp?v=8.32`;
+const ELF = p => `img/elf/${p}.webp?v=8.33`;
 let hooks = { save: async () => {} };
 export function setHooks(h) { hooks = { ...hooks, ...h }; }
 const mem = { sel: null, cat: null, why: false, src: null, card: null };
@@ -37,7 +37,7 @@ function mount(el) {
   el.innerHTML = `
   <section class="card obsonar">
     <div class="obhead"><div><div class="k" style="color:var(--mint)">Stopy · ne fakta</div><h2 class="obh">Objevitel</h2></div>
-      <button type="button" class="btn ghost" data-ob="scan">Skenovat znovu</button></div>
+      <div class="btns"><button type="button" class="btn ghost" data-ob="scan">Skenovat znovu</button><button type="button" class="obhelp" data-a="tab" data-t="help" aria-label="Vysvětlivky">?</button></div></div>
     <div class="obtick" aria-hidden="true"><div>${[...tick, ...tick].map((t, k) => `<span${k % tick.length === tick.length - 1 ? ' style="color:var(--gold)"' : ''}>${esc(t)}</span>`).join('')}</div></div>
     ${list.length ? `<div class="obmain">
       <div class="obleft">
@@ -97,7 +97,7 @@ function mount(el) {
   function drawClock() {
     if (!rings.length) { clock.innerHTML = `<div class="meta">Za posledních 12 měsíců tu nejsou žádné platby.</div>`; return; }
     const dot = p => { const i = rings.indexOf(p.src), a = p.f * 2 * Math.PI - Math.PI / 2, r = rad(i), x = 240 + r * Math.cos(a), y = 240 + r * Math.sin(a), s = Math.min(13, 3.5 + Math.sqrt(p.a / 100) / 16);
-      const on = !mem.src || mem.src === p.src; return `<circle class="obdot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s.toFixed(1)}" fill="${SRCC[p.src]}" fill-opacity="${on ? (p.old ? .5 : .95) : .08}" style="animation-delay:${(.2 + p.f * 1.6).toFixed(2)}s"><title>${esc(SRCN[p.src] + ' · ' + kc(p.a) + ' · ' + p.d.split('-').reverse().join('. '))}</title></circle>`; };
+      const on = !mem.src || mem.src === p.src; return `<circle class="obdot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s.toFixed(1)}" fill="${SRCC[p.src]}" fill-opacity="${on ? (p.old ? .5 : .95) : .08}" style="animation-delay:${(.2 + p.f * 1.6).toFixed(2)}s"><title>${esc(SRCN[p.src] + (p.vklad ? ' · vklad' : '') + ' · ' + kc(p.a) + ' · ' + p.d.split('-').reverse().join('. '))}</title></circle>`; };
     const cur = R.srcs.find(s => s.src === mem.src);
     clock.innerHTML = `<svg viewBox="0 0 480 480" role="img" aria-label="Roční hodiny plateb podle zdrojů">
       <circle cx="240" cy="240" r="226" class="obc0"/>

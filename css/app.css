@@ -672,3 +672,24 @@ a{color:var(--mint)}
 @media (max-width:640px){.lbflasks{grid-template-columns:repeat(3,minmax(0,1fr))}.obcards{grid-template-columns:repeat(4,minmax(0,1fr))}.lbbars{gap:6px}.lbmb i{width:16px}.lbfogw{grid-template-columns:minmax(0,1fr)}.lbhist{display:none}.lbrow{grid-template-columns:56px minmax(0,1fr)}.obgv{min-width:100px;font-size:18px}}
 .lbms{display:none}.lbml,.lbms{font-weight:400}
 @media (max-width:640px){.lbml{display:none}.lbms{display:inline}.obsec{font-size:9.5px}}
+/* v8.33: Vysvětlivky, plán Laboratoře, Mlha po měsících */
+.obhelp{width:44px;height:44px;border-radius:50%;border:1px solid var(--bl);background:var(--s2);color:var(--fg);font:800 18px Unbounded,sans-serif;cursor:pointer}
+.hlp{scroll-margin-top:170px}.hlp p{line-height:1.55}
+.hlpi{border-top:1px solid var(--ln);padding:12px 2px}.hlpi summary{cursor:pointer;font-weight:700;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.hlpi summary:after{content:"+";color:var(--mu);font-weight:800}.hlpi[open] summary:after{content:"–"}.hlpi p{margin:8px 0 0;color:var(--fg2);font-size:15px}
+.lbplan{display:grid;gap:10px}
+.lbpgrid{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:16px}
+.lbpcil{display:grid;gap:6px;background:var(--s1);border:1px solid var(--ln);border-radius:16px;padding:12px 14px}.lbpc{font:800 22px Unbounded,sans-serif;color:var(--gold)}
+.lbprow{display:flex;align-items:center;gap:8px}
+.lbppz{display:grid;gap:8px;background:var(--s1);border:1px solid var(--ln);border-radius:16px;padding:12px 14px}
+.lbpz{display:flex;flex-wrap:wrap;gap:6px}
+.lbpchip{display:inline-flex;align-items:center;gap:6px;padding:4px 4px 4px 12px;border-radius:999px;border:1px solid var(--bl);font-size:13.5px}.lbpchip.old{opacity:.5}
+.lbpchip button{width:32px;height:32px;border-radius:50%;border:0;background:var(--s3);color:var(--fg);font-size:18px;cursor:pointer}
+.lbpadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lbpadd input,.lbpadd select,.lbprow select{min-height:40px;border-radius:10px;border:1px solid var(--bl);background:var(--bg);color:var(--fg);padding:0 8px;font:inherit}
+.lbpause{position:absolute;top:-2px;height:6px;border-radius:3px;background:repeating-linear-gradient(45deg,var(--coral2) 0 4px,transparent 4px 8px);opacity:.8}
+.lbdl{fill:var(--gold);fill-opacity:.07}
+.lbone1{fill:none;stroke:var(--gold);stroke-width:3.5}.lbone2{fill:var(--gold)}
+.lbpick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.lbone{min-height:38px;margin:6px 0;line-height:1.5}
+@media (max-width:640px){.lbpgrid{grid-template-columns:minmax(0,1fr)}}
