@@ -1,19 +1,19 @@
 // Portmonka 08 – UI nad deterministickým jádrem (core.js) a datovou vrstvou (store.js).
-import * as C from './core.js?v=8.33';
-import { createFirestoreStore, createMemoryStore } from './store.js?v=8.33';
-import * as O from './orbit.js?v=8.33';
-import * as U from './uroda.js?v=8.33';
-import * as DM from './domoveo.js?v=8.33';
-import * as INV from './invoice.js?v=8.33';
-import * as KR from './krypto.js?v=8.33';
-import * as FX from './fx.js?v=8.33';
-import * as OS from './orbitscene.js?v=8.33';
-import * as TS from './timescene.js?v=8.33';
-import { startSky } from './sky.js?v=8.33';
-import * as OB from './objevitel.js?v=8.33';
-import * as LB from './laborator.js?v=8.33';
-import * as OBS from './objscene.js?v=8.33';
-import * as LBS from './labscene.js?v=8.33';
+import * as C from './core.js?v=8.34';
+import { createFirestoreStore, createMemoryStore } from './store.js?v=8.34';
+import * as O from './orbit.js?v=8.34';
+import * as U from './uroda.js?v=8.34';
+import * as DM from './domoveo.js?v=8.34';
+import * as INV from './invoice.js?v=8.34';
+import * as KR from './krypto.js?v=8.34';
+import * as FX from './fx.js?v=8.34';
+import * as OS from './orbitscene.js?v=8.34';
+import * as TS from './timescene.js?v=8.34';
+import { startSky } from './sky.js?v=8.34';
+import * as OB from './objevitel.js?v=8.34';
+import * as LB from './laborator.js?v=8.34';
+import * as OBS from './objscene.js?v=8.34';
+import * as LBS from './labscene.js?v=8.34';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 const S = { podklady: {}, goornAdresy: {}, invoiceCfg: null, invoices: [], showInvCfg: false, tab: 'ted', user: null, cases: [], offers: null, uroda: null, schuzky: null, mesic: null, nabidkyDny: null, orbitSaved: null, dmView: 'week', dmAnchor: null, urView: 'week', urAnchor: null, urSpan: 6, grp: 'month', collapsed: new Set(), opened: new Set(), loaded: false, filter: 'all', q: '', open: null, incMode: 'month', sel: new Set(), showWhy: false, busy: false, err: null };
@@ -33,8 +33,8 @@ const ICON = {
   reload: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>'
 };
 const MARK = '<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="11" width="34" height="24" rx="8" fill="none" stroke="#5eead4" stroke-width="3"></rect><path d="M11 11 C11 4 29 4 29 11" fill="none" stroke="#b493ff" stroke-width="3" stroke-linecap="round"></path><circle cx="20" cy="23" r="4" fill="#5eead4"></circle><circle cx="31" cy="6" r="2" fill="#f5b84a"></circle></svg>';
-const ELF = (pose = 'klid', size = 96) => `<img class="elfimg" src="img/elf/${pose}.webp?v=8.33" alt="Skřítek Portmonky" width="${size}" height="${size}" loading="lazy">`;
-const SI = (s, sz = 22) => SRC(s).icon ? `<img class="si" src="img/src/${SRC(s).icon}.webp?v=8.33" alt="" width="${sz}" height="${sz}" loading="lazy">` : SRC(s).emoji ? `<span class="si si-e" style="font-size:${Math.round(sz * .8)}px" aria-hidden="true">${SRC(s).emoji}</span>` : '';
+const ELF = (pose = 'klid', size = 96) => `<img class="elfimg" src="img/elf/${pose}.webp?v=8.34" alt="Skřítek Portmonky" width="${size}" height="${size}" loading="lazy">`;
+const SI = (s, sz = 22) => SRC(s).icon ? `<img class="si" src="img/src/${SRC(s).icon}.webp?v=8.34" alt="" width="${sz}" height="${sz}" loading="lazy">` : SRC(s).emoji ? `<span class="si si-e" style="font-size:${Math.round(sz * .8)}px" aria-hidden="true">${SRC(s).emoji}</span>` : '';
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2600); }
 
@@ -46,14 +46,14 @@ function instById(cid, iid) { return caseById(cid)?.installments.find(i => i.id 
 async function orbitPublish() {
   try {
     if (!S.loaded || !store.saveOrbitSummary) return;
-    const o = O.orbit(items(), today()), x = { ym: o.ym, pct: o.pct, pctSure: o.pctSure, pctLikely: o.pctLikely, totalMinor: o.total, sureMinor: o.layers.sure, allMinor: o.layers.all };
+    const o = O.orbit(items(), today(), S.orbitCfg || undefined), x = { ym: o.ym, pct: o.pct, pctSure: o.pctSure, pctLikely: o.pctLikely, totalMinor: o.total, sureMinor: o.layers.sure, allMinor: o.layers.all };
     const p = S.orbitSaved;
     if (p && ['ym', 'pct', 'pctSure', 'pctLikely', 'totalMinor', 'sureMinor', 'allMinor'].every(k => p[k] === x[k])) return;
     x.at = new Date().toISOString(); await store.saveOrbitSummary(x); S.orbitSaved = x;
   } catch (e) { console.warn('orbit souhrn', e); }
 }
 async function reload() {
-  try { const r = await store.load(); S.cases = r.cases; S.krypto = r.krypto || null; S.rok = r.rok || null; S.offers = r.offers || null; S.uroda = r.uroda || null; S.schuzky = DM.normSchuzky(r.schuzky || null); S.mesic = r.mesic || null; S.nabidkyDny = r.nabidkyDny || null; S.orbitSaved = r.orbitSaved || null; S.podklady = r.podklady || {}; S.goornAdresy = r.goornAdresy || {}; S.invoiceCfg = r.invoiceCfg || null; S.invoices = r.invoices || []; S.objevy = r.objevy || null; S.loaded = true; S.err = null; }
+  try { const r = await store.load(); S.cases = r.cases; S.krypto = r.krypto || null; S.rok = r.rok || null; S.offers = r.offers || null; S.uroda = r.uroda || null; S.schuzky = DM.normSchuzky(r.schuzky || null); S.mesic = r.mesic || null; S.nabidkyDny = r.nabidkyDny || null; S.orbitSaved = r.orbitSaved || null; S.orbitCfg = r.orbitCfg || null; S.podklady = r.podklady || {}; S.goornAdresy = r.goornAdresy || {}; S.invoiceCfg = r.invoiceCfg || null; S.invoices = r.invoices || []; S.objevy = r.objevy || null; S.loaded = true; S.err = null; }
   catch (e) { console.error(e); S.err = 'Data se nepodařilo načíst: ' + (e.code || e.message); }
   render();
   orbitPublish();
@@ -235,7 +235,7 @@ function header() {
   const dots = PV.map((t, k) => `<button type="button" class="pvd${k === ci ? ' on' : ''}${t[3] ? ' soon' : ''}" data-a="tab" data-t="${t[0]}" style="--c:${t[2]}" aria-label="${t[1]}${t[3] ? ' (připravuju)' : ''}"></button>`).join('');
   const tools = [['add', ICON.plus + 'Přidat záznam'], ['theme', (light ? '🌙 Tmavé' : '☀️ Světlé') + ' téma'], ['sound', (FX.isSound() ? '🔔 Zvuk zapnutý' : '🔕 Zvuk vypnutý')], ['calm', FX.isCalm() ? '🌙 Klidný režim zapnutý' : '✨ Animace zapnuté'], ['help-go', '❓ Vysvětlivky'], ['reload', ICON.reload + 'Obnovit data'], ['logout', ICON.out + (DEMO ? 'Ukončit ukázku' : 'Odhlásit')]];
   return `<header class="top pvtop"><div class="top-in">
-    <div class="brand"><img class="logo" src="img/logo-96.webp?v=8.33" alt="" width="40" height="40"><b class="wm pvwm">Portmonka</b>${DEMO ? '<span class="demo">UKÁZKA</span>' : ''}</div>
+    <div class="brand"><img class="logo" src="img/logo-96.webp?v=8.34" alt="" width="40" height="40"><b class="wm pvwm">Portmonka</b>${DEMO ? '<span class="demo">UKÁZKA</span>' : ''}</div>
     <button type="button" class="ibtn pvmore${S.menu ? ' on' : ''}" data-a="menu" aria-expanded="${!!S.menu}" aria-label="Nabídka: přidat, téma, zvuk, klidný režim, obnovit, odhlásit"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button></div>
     ${S.menu ? `<div class="pvmenu">${tools.map(([k, l], i) => `<button type="button" class="${i === 0 ? 'btn solid' : 'btn ghost'}" data-a="${k}">${l}</button>`).join('')}</div>` : ''}
     <nav class="pv" aria-label="Pohledy" style="--c:${cur[2]}">
@@ -249,7 +249,7 @@ let lastTab = null;
 function render() {
   const app = $('#app');
   if (!S.user) {
-    app.innerHTML = `<div class="wrap"><section class="login card"><img class="logo big" src="img/logo-96.webp?v=8.33" alt="Logo Portmonky" width="96" height="96">
+    app.innerHTML = `<div class="wrap"><section class="login card"><img class="logo big" src="img/logo-96.webp?v=8.34" alt="Logo Portmonky" width="96" height="96">
       <h1 class="wm">Portmonka</h1><p>Zvědavý účetní skřítek. Přihlas se přes Google, data se ukládají do tvého zabezpečeného prostoru ve Firestore.</p>
       <div class="btns" style="justify-content:center;margin-top:18px"><button type="button" class="btn solid" data-a="login">Přihlásit přes Google</button>
       <a class="btn ghost" href="?demo=1" style="text-decoration:none;display:inline-flex;align-items:center">Prohlédnout s ukázkovými daty</a></div></section></div>`;
@@ -382,7 +382,7 @@ function timeline(I, T) {
 
 /* ---------------- ORBIT (fáze 4a) ---------------- */
 function viewOrbit(I) {
-  const T = today(), o = O.orbit(I, T), L = o.layers, led = o.ledger;
+  const T = today(), o = O.orbit(I, T, S.orbitCfg || undefined), L = o.layers, led = o.ledger;
   const pc = v => Math.min(100, o.total ? v / o.total * 100 : 0);
   const stateTxt = c => c.state === 'done' ? '<span class="ob ok">✅ na účtu</span>'
     : c.state === 'invoiced' ? '<span class="ob mid">🟡 až dorazí faktury</span>'
@@ -431,7 +431,7 @@ function viewOrbit(I) {
       ${o.dreams.map(d => `<div class="dream${d.ready ? ' on' : ''}"><span class="re">${d.emoji}</span><div class="l"><b>${esc(d.name)}</b><div class="obar sm"><i class="s" style="width:${Math.round(d.have / d.priceMinor * 100)}%"></i></div><span>${K(d.have)} z ${K(d.priceMinor)}${d.ready ? ' · můžeš! 🎉' : ''}</span></div></div>`).join('')}
     </section>
   </div>
-  <div class="meta">Orbit počítá jen skutečné příjmy v Portmonce (chiméra nabídek se nezapočítává). Náklady: společná domácnost M&M podle Myrdy 24. 10. 2026; úpravy nákladů a odškrtnutí splněných snů přijdou ve fázi 4b.</div>
+  <div class="meta">Orbit počítá jen skutečné příjmy v Portmonce (chiméra nabídek se nezapočítává). ${DEMO ? 'Náklady, sny i odměny jsou v ukázce smyšlené;' : 'Náklady: společná domácnost M&M podle Myrdy 24. 10. 2026;'} úpravy nákladů a odškrtnutí splněných snů přijdou ve fázi 4b.</div>
   </div>`;
 }
 
@@ -472,7 +472,7 @@ function viewStats(I, T) {
     </div>
     <div class="tblwrap"><table class="stt"><thead><tr><th>Rok</th>${srcs.map(s => `<th style="color:${SRC(s).color}">${SI(s, 16)}${SRC(s).name}</th>`).join('')}<th>Celkem</th></tr></thead>
       <tbody>${st.years.map(r => `<tr><td>${r.year}</td>${srcs.map(s => `<td class="mono">${r.bySrc[s] ? K(r.bySrc[s]) : '–'}</td>`).join('')}<td class="mono"><b>${K(r.total)}</b></td></tr>`).join('')}</tbody></table></div>
-    <div class="meta" style="margin-top:8px">Historie před rokem 2026: Pro-Factor z archivu Taháku, GOORN z appky (doplatky odhadem +3 měsíce, rok 2024 jako roční součet), Hravé dřevo a krypto z tabulky 2025.</div></section>`;
+    ${DEMO ? '' : '<div class="meta" style="margin-top:8px">Historie před rokem 2026: Pro-Factor z archivu Taháku, GOORN z appky (doplatky odhadem +3 měsíce, rok 2024 jako roční součet), Hravé dřevo a krypto z tabulky 2025.</div>'}</section>`;
 }
 
 /* ---------------- PŘÍPADY ---------------- */
