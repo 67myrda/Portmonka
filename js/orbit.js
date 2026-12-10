@@ -1,6 +1,6 @@
 // Portmonka – Orbit: umořování nákladů, polštář, prasátko a sny (fáze 4a, 24. 10. 2026).
 // Deterministické: z případů (příjmy) a konfigurace nákladů. Žádný DOM, žádný Firestore.
-import { addDays, addMonths, startOfMonth, endOfMonth, isIso, sumMinor, status, expectedPayDate, expectedClaim, isBlocked, ST, FORECAST_RULE } from './core.js?v=8.33';
+import { addDays, addMonths, startOfMonth, endOfMonth, isIso, sumMinor, status, expectedPayDate, expectedClaim, isBlocked, ST, FORECAST_RULE } from './core.js?v=8.34';
 
 const kc = n => Math.round(n * 100);
 
@@ -62,9 +62,9 @@ export const REWARD_TIERS = [
 
 const monthIndex = ym => Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1;
 export const ymOf = iso => iso.slice(0, 7);
-export function rewardsFor(ym) {
+export function rewardsFor(ym, tiers = REWARD_TIERS) {
   const k = monthIndex(ym);
-  return REWARD_TIERS.map((t, ti) => { const [emoji, text] = t.pool[(k + ti * 5) % t.pool.length]; return { overMinor: t.over, emoji, text }; });
+  return tiers.map((t, ti) => { const [emoji, text] = t.pool[(k + ti * 5) % t.pool.length]; return { overMinor: t.over, emoji, text }; });
 }
 
 function dueDate(ym, day) {
@@ -147,7 +147,7 @@ export function orbit(items, today, cfg = ORBIT_DEFAULT) {
   const freeAll = Math.max(0, surplusAll), needCushion = Math.max(0, led.cushionTarget - led.cushion);
   const overCushion = Math.max(0, freeAll - needCushion);
   // odměny = signál nad náklady (Myrda 24. 10.: nic se neodečítá); polštář chrání jen prasátko a velké sny
-  const rewards = rewardsFor(ym).map(r => ({ ...r, unlocked: freeAll >= r.overMinor }));
+  const rewards = rewardsFor(ym, cfg.rewards || REWARD_TIERS).map(r => ({ ...r, unlocked: freeAll >= r.overMinor }));
   const piggyEnd = led.piggy + overCushion;
   const dreams = cfg.dreams.map(d => ({ ...d, have: Math.min(piggyEnd, d.priceMinor), ready: piggyEnd >= d.priceMinor }));
   const nextOpen = cov.find(c => c.state === 'open' || c.state === 'forecast') || null;
