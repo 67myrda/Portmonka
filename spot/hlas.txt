@@ -1,0 +1,14 @@
+v01|N|Portmonka. Apka na provize, která tě bude bavit.
+v02|N|Ráno otevřeš Teď, a hned víš, co můžeš vyfakturovat.
+e01|E|Skoro šedesát tisíc! Šup s tím ven!
+v03|N|Peníze jedou po kolejích, rovnou k bráně dnes.
+v04|N|Orbit hlídá, jestli příjmy pokryjí náklady.
+v05|N|Úroda. Co zaseješ, to sklidíš.
+v06|N|Domoveo kokpit. Od doporučení až k penězům.
+v07|N|Celý tvůj vesmír na jedné planetě.
+e02|E|Faktura? Razítko, a hotovo!
+v08|N|Krypto trezor hlídá, kdy dávka dozraje.
+e03|E|Hele! Našel jsem stopu!
+v09|N|A v laboratoři si namícháš budoucnost.
+v10|N|Portmonka. Čísla vážně. Obal zábavně.
+e04|E|Tak zítra zase!
