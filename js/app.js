@@ -1,19 +1,19 @@
 // Portmonka 08 – UI nad deterministickým jádrem (core.js) a datovou vrstvou (store.js).
-import * as C from './core.js?v=8.34';
-import { createFirestoreStore, createMemoryStore } from './store.js?v=8.34';
-import * as O from './orbit.js?v=8.34';
-import * as U from './uroda.js?v=8.34';
-import * as DM from './domoveo.js?v=8.34';
-import * as INV from './invoice.js?v=8.34';
-import * as KR from './krypto.js?v=8.34';
-import * as FX from './fx.js?v=8.34';
-import * as OS from './orbitscene.js?v=8.34';
-import * as TS from './timescene.js?v=8.34';
-import { startSky } from './sky.js?v=8.34';
-import * as OB from './objevitel.js?v=8.34';
-import * as LB from './laborator.js?v=8.34';
-import * as OBS from './objscene.js?v=8.34';
-import * as LBS from './labscene.js?v=8.34';
+import * as C from './core.js?v=8.35';
+import { createFirestoreStore, createMemoryStore } from './store.js?v=8.35';
+import * as O from './orbit.js?v=8.35';
+import * as U from './uroda.js?v=8.35';
+import * as DM from './domoveo.js?v=8.35';
+import * as INV from './invoice.js?v=8.35';
+import * as KR from './krypto.js?v=8.35';
+import * as FX from './fx.js?v=8.35';
+import * as OS from './orbitscene.js?v=8.35';
+import * as TS from './timescene.js?v=8.35';
+import { startSky } from './sky.js?v=8.35';
+import * as OB from './objevitel.js?v=8.35';
+import * as LB from './laborator.js?v=8.35';
+import * as OBS from './objscene.js?v=8.35';
+import * as LBS from './labscene.js?v=8.35';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 const S = { podklady: {}, goornAdresy: {}, invoiceCfg: null, invoices: [], showInvCfg: false, tab: 'ted', user: null, cases: [], offers: null, uroda: null, schuzky: null, mesic: null, nabidkyDny: null, orbitSaved: null, dmView: 'week', dmAnchor: null, urView: 'week', urAnchor: null, urSpan: 6, grp: 'month', collapsed: new Set(), opened: new Set(), loaded: false, filter: 'all', q: '', open: null, incMode: 'month', sel: new Set(), showWhy: false, busy: false, err: null };
@@ -33,8 +33,8 @@ const ICON = {
   reload: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>'
 };
 const MARK = '<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="11" width="34" height="24" rx="8" fill="none" stroke="#5eead4" stroke-width="3"></rect><path d="M11 11 C11 4 29 4 29 11" fill="none" stroke="#b493ff" stroke-width="3" stroke-linecap="round"></path><circle cx="20" cy="23" r="4" fill="#5eead4"></circle><circle cx="31" cy="6" r="2" fill="#f5b84a"></circle></svg>';
-const ELF = (pose = 'klid', size = 96) => `<img class="elfimg" src="img/elf/${pose}.webp?v=8.34" alt="Skřítek Portmonky" width="${size}" height="${size}" loading="lazy">`;
-const SI = (s, sz = 22) => SRC(s).icon ? `<img class="si" src="img/src/${SRC(s).icon}.webp?v=8.34" alt="" width="${sz}" height="${sz}" loading="lazy">` : SRC(s).emoji ? `<span class="si si-e" style="font-size:${Math.round(sz * .8)}px" aria-hidden="true">${SRC(s).emoji}</span>` : '';
+const ELF = (pose = 'klid', size = 96) => `<img class="elfimg" src="img/elf/${pose}.webp?v=8.35" alt="Skřítek Portmonky" width="${size}" height="${size}" loading="lazy">`;
+const SI = (s, sz = 22) => SRC(s).icon ? `<img class="si" src="img/src/${SRC(s).icon}.webp?v=8.35" alt="" width="${sz}" height="${sz}" loading="lazy">` : SRC(s).emoji ? `<span class="si si-e" style="font-size:${Math.round(sz * .8)}px" aria-hidden="true">${SRC(s).emoji}</span>` : '';
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2600); }
 
@@ -235,7 +235,7 @@ function header() {
   const dots = PV.map((t, k) => `<button type="button" class="pvd${k === ci ? ' on' : ''}${t[3] ? ' soon' : ''}" data-a="tab" data-t="${t[0]}" style="--c:${t[2]}" aria-label="${t[1]}${t[3] ? ' (připravuju)' : ''}"></button>`).join('');
   const tools = [['add', ICON.plus + 'Přidat záznam'], ['theme', (light ? '🌙 Tmavé' : '☀️ Světlé') + ' téma'], ['sound', (FX.isSound() ? '🔔 Zvuk zapnutý' : '🔕 Zvuk vypnutý')], ['calm', FX.isCalm() ? '🌙 Klidný režim zapnutý' : '✨ Animace zapnuté'], ['help-go', '❓ Vysvětlivky'], ['reload', ICON.reload + 'Obnovit data'], ['logout', ICON.out + (DEMO ? 'Ukončit ukázku' : 'Odhlásit')]];
   return `<header class="top pvtop"><div class="top-in">
-    <div class="brand"><img class="logo" src="img/logo-96.webp?v=8.34" alt="" width="40" height="40"><b class="wm pvwm">Portmonka</b>${DEMO ? '<span class="demo">UKÁZKA</span>' : ''}</div>
+    <div class="brand"><img class="logo" src="img/logo-96.webp?v=8.35" alt="" width="40" height="40"><b class="wm pvwm">Portmonka</b>${DEMO ? '<span class="demo">UKÁZKA</span>' : ''}</div>
     <button type="button" class="ibtn pvmore${S.menu ? ' on' : ''}" data-a="menu" aria-expanded="${!!S.menu}" aria-label="Nabídka: přidat, téma, zvuk, klidný režim, obnovit, odhlásit"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button></div>
     ${S.menu ? `<div class="pvmenu">${tools.map(([k, l], i) => `<button type="button" class="${i === 0 ? 'btn solid' : 'btn ghost'}" data-a="${k}">${l}</button>`).join('')}</div>` : ''}
     <nav class="pv" aria-label="Pohledy" style="--c:${cur[2]}">
@@ -249,7 +249,7 @@ let lastTab = null;
 function render() {
   const app = $('#app');
   if (!S.user) {
-    app.innerHTML = `<div class="wrap"><section class="login card"><img class="logo big" src="img/logo-96.webp?v=8.34" alt="Logo Portmonky" width="96" height="96">
+    app.innerHTML = `<div class="wrap"><section class="login card"><img class="logo big" src="img/logo-96.webp?v=8.35" alt="Logo Portmonky" width="96" height="96">
       <h1 class="wm">Portmonka</h1><p>Zvědavý účetní skřítek. Přihlas se přes Google, data se ukládají do tvého zabezpečeného prostoru ve Firestore.</p>
       <div class="btns" style="justify-content:center;margin-top:18px"><button type="button" class="btn solid" data-a="login">Přihlásit přes Google</button>
       <a class="btn ghost" href="?demo=1" style="text-decoration:none;display:inline-flex;align-items:center">Prohlédnout s ukázkovými daty</a></div></section></div>`;
@@ -322,12 +322,12 @@ function viewTed(I) {
         <div class="btns"><button type="button" class="btn ghost" data-a="guide">Skřítku, ukaž, co je důležité</button></div>
       </div></div></section>
   </div>
+  ${runway(I, T)}
   <div class="grid g4 m6">${metrics.map(m => `<div class="card metric${m.a ? ' click' : ''}"${m.fx ? ` data-fx="${m.fx}"` : ''}${m.a ? ` data-a="tab" data-t="${m.a}" role="button" tabindex="0"` : ''}><div class="k">${m.k}</div><div class="v" style="color:${m.c}"${m.n != null ? ` data-roll="m-${esc(m.k)}" data-v="${m.n}"` : ''}>${m.v}</div><span>${m.sub}</span></div>`).join('')}</div>
   ${gl.length ? `<section class="card"><div class="k">Na cestě · vyfakturováno, čeká na platbu</div>
     ${gl.map(g => `<div class="row"><div class="l"><b>${g.no ? 'Faktura ' + esc(g.no) : esc(SRC(g.xs[0].source).name + ' · ' + g.xs[0].title)}</b><span>${g.xs.length > 1 || g.no ? g.xs.map(x => esc(x.title)).join(', ') + ' · ' : esc(g.xs[0].label) + ' · '}vyfakturováno ${C.fmtDateShort(g.at)} (${C.diffDays(g.at, T)} dní${C.diffDays(g.at, T) > C.FORECAST_RULE.payAfterInvoice ? ' · <b style="color:var(--coral);display:inline">po termínu platby</b>' : ''})</span></div>
       <span class="mono">${K(g.sum)}</span><button type="button" class="btn" data-a="pay-group" data-k="${esc(g.k)}">Přišlo na účet</button></div>`).join('')}</section>` : ''}
   ${(() => { const pts = I.filter(i => i.st === 'WAITING' && !C.isBlocked(i) && i.claimDate).map(i => ({ d: C.diffDays(T, i.claimDate), a: i.amountMinor, c: SRC(i.source).color, n: i.title })).filter(p => p.d > 0 && p.d <= 120).sort((x, y) => x.d - y.d); return pts.length ? `<section class="card"><div class="k">Cesta časem · co dozraje (jen nároky s datem)</div><div class="meta" style="margin:4px 0 10px">Táhni prstem po scéně nebo jezdcem. Podmíněné a odhadované peníze tu nejsou.</div>${TS.timeHtml({ points: pts })}</section>` : ''; })()}
-  ${timeline(I, T)}
   ${viewOffers(S.offers)}
   <section class="card"><div class="k">Výhled nároků · další měsíce</div>
     <div class="outl">${C.outlook(I, T).map(o => `<div><span class="meta">${o.label}</span><b>${K(o.total)}</b><span class="meta">${o.count} ${plural(o.count, 'splátka', 'splátky', 'splátek')}</span>${o.expect ? `<span class="meta" style="color:var(--vio2)">+ 👻 ${K(o.expect)} · ${o.expectCount} ${plural(o.expectCount, 'servis', 'servisy', 'servisů')} v plánu</span>` : ''}</div>`).join('')}</div>
@@ -356,25 +356,42 @@ function viewOffers(o) {
     ${ps.map(p => `<div class="row"><div class="l"><b>${SI('Domoveo.cz', 20)}${esc(p.klient)}${p.obec ? ', ' + esc(p.obec) : ''}</b><span>nabídka ${K(p.zakladKc * 100)} bez DPH${p.schuzka ? ' · schůzka ' + C.fmtDateShort(p.schuzka) : ''} · čeká na odsouhlasení</span></div><span class="mono">${K(p.provizeMinor)}</span></div>`).join('')}
     <div class="meta" style="margin-top:10px">Chiméra: ${o.sazbaPct || 17} % ze základu bez DPH (DPH ${o.dphPct || 12} % je odhad). Nepočítá se do nároků ani součtů. Aktualizace každý večer z Domovea.</div></section>`;
 }
-function timeline(I, T) {
-  const t0 = C.addDays(T, -60), t1 = C.addDays(T, 300), span = C.diffDays(t0, t1);
-  const pos = d => Math.max(0, Math.min(100, C.diffDays(t0, d) / span * 100));
-  const ticks = []; for (let k = 0; k < 13; k++) { const s = C.addMonths(C.startOfMonth(t0), k); if (s >= t0 && s <= t1) ticks.push(`<div class="tick" style="left:calc(92px + (100% - 92px) * ${pos(s) / 100})"><span>${C.monShort(s)}</span></div>`); }
-  const shown = C.SOURCE_ORDER.filter((s, k) => k < 4 || I.some(i => i.source === s && i.st !== 'LOST' && [i.paidAt, i.invoicedAt, i.claimDate].some(d => C.isIso(d) && d >= t0 && d <= t1)));
-  const lanes = shown.map((s, li) => {
-    const pts = I.filter(i => i.source === s && i.st !== 'LOST').map(i => {
-      const d = i.st === 'PAID' ? i.paidAt : i.st === 'INVOICED' ? i.invoicedAt : i.st === 'READY' ? T : i.claimDate;
-      if (!C.isIso(d) || d < t0 || d > t1) return '';
-      const sz = Math.round(10 + Math.sqrt(i.amountMinor / 100) / 8);
-      return `<button type="button" class="pt ${i.st}" style="left:${pos(d)}%;width:${sz}px;height:${sz}px;color:${SRC(s).color}" data-a="open" data-c="${i.caseId}" aria-label="${esc(i.title + ' ' + i.label + ' ' + K(i.amountMinor) + ', ' + C.ST_LABEL[i.st])}"></button>`;
-    }).join('');
-    return `<div class="lane" style="top:${8 + li * 52}px"><span class="nm" style="color:${SRC(s).color}">${SRC(s).name}</span><span class="spark" style="background:${SRC(s).color};box-shadow:0 0 10px ${SRC(s).color};animation-delay:${li * 1.3}s"></span>${pts}</div>`;
-  }).join('');
-  return `<section class="card">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><div><div class="k">Živá časová osa</div><div style="font-weight:700;margin-top:2px">Kam peníze putují · 2 měsíce zpět, 10 dopředu</div></div>
-      <div class="legend"><span><i style="background:var(--mu)"></i>proplaceno</span><span><i style="background:var(--mint);border-color:var(--mint)"></i>lze fakturovat</span><span><i style="box-shadow:inset 0 0 0 3px var(--mu)"></i>vyfakturováno</span><span><i style="border-style:dashed"></i>čeká</span></div></div>
-    <div class="tlwrap"><div class="tl" style="height:${38 + shown.length * 52}px">${ticks}${lanes}<div class="today" style="left:calc(92px + (100% - 92px) * ${pos(T) / 100})"><b>DNES</b></div></div></div>
-    <div class="meta">Ťukni na bod: otevře se případ. Splátky bez data (čekají na podmínku) najdeš v Případech.</div>
+// TEĎ-2 Ranní dráha (Myrda 11. 12. 2026): každý zdroj má kolej, peníze jedou k bráně DNES. Měřítko 0–7–30–90 dní.
+const RW_X = d => d <= 0 ? 0 : d <= 7 ? d / 7 * 30 : d <= 30 ? 30 + (d - 7) / 23 * 30 : Math.min(100, 60 + (d - 30) / 60 * 40);
+function runway(I, T) {
+  const lanes = [];
+  for (const s of C.SOURCE_ORDER) {
+    const chips = [];
+    for (const i of I.filter(x => x.source === s)) {
+      let d = null, kind = '';
+      if (i.st === 'READY') { d = 0; kind = 'ready'; }
+      else if (i.st === 'INVOICED') { const p = C.expectedPayDate(i, T); d = Math.max(0, C.diffDays(T, p || T)); kind = 'way'; }
+      else if (i.st === 'WAITING' && !C.isBlocked(i) && i.claimDate) { d = C.diffDays(T, i.claimDate); kind = 'wait'; }
+      else if (i.st === 'WAITING' && C.expectedClaim(i)) { d = C.diffDays(T, C.expectedClaim(i)); kind = 'est'; }
+      if (d == null || d > 90) continue;
+      chips.push({ d: Math.max(0, d), kind, a: i.amountMinor, n: 1, i });
+    }
+    if (!chips.length) continue;
+    // sloučit drobné splátky téhož dne a druhu (Domoveo podklad = mnoho zakázek jednoho dne)
+    const m = new Map(); for (const c of chips) { const k = c.d + c.kind; const o = m.get(k); if (o) { o.a += c.a; o.n++; } else m.set(k, { ...c }); }
+    const xs = [...m.values()].sort((a, b) => a.d - b.d || b.a - a.a);
+    const rows = []; const W = c => Math.min(15, 7 + Math.sqrt(c.a / 100) / 18); // šířka v % kolejí
+    for (const c of xs) { c.x = c.kind === 'ready' ? 0 : RW_X(c.d); c.w = W(c); let r = rows.findIndex(end => end <= c.x); if (r < 0) { r = rows.length; rows.push(0); } rows[r] = c.x + c.w + 1; c.r = r; }
+    lanes.push({ s, xs, rows: Math.min(3, rows.length) });
+  }
+  const readyI = I.filter(i => i.st === 'READY'), readySum = C.sumMinor(readyI);
+  if (!lanes.length) return `<section class="card"><div class="k">Ranní dráha</div><div class="empty">${ELF('klid', 96)}<div>Na dráze teď nic nejede. Dalších 90 dní je klid.</div></div></section>`;
+  const chip = (c, li, k) => { const i = c.i, lbl = c.n > 1 ? `${c.n} ${plural(c.n, 'splátka', 'splátky', 'splátek')}` : i.title;
+    const tip = `${SRC(i.source).name} · ${lbl} · ${K(c.a)} · ${c.kind === 'ready' ? 'lze fakturovat' : c.kind === 'way' ? 'na cestě, platba ≈ ' + C.fmtDateShort(C.addDays(T, c.d)) : c.kind === 'est' ? 'odhad: servis v plánu, nárok ≈ ' + C.fmtDateShort(C.addDays(T, c.d)) : 'nárok ' + C.fmtDateShort(C.addDays(T, c.d))}`;
+    return `<button type="button" class="rwc ${c.kind}" style="left:calc(var(--g) + (100% - var(--g)) * ${(c.x / 100).toFixed(4)});width:max(54px,calc((100% - var(--g)) * ${(c.w / 100).toFixed(4)}));top:${8 + Math.min(c.r, 2) * 34}px;--c:${SRC(i.source).color};animation-delay:${(li * 0.12 + k * 0.05).toFixed(2)}s" data-a="open" data-c="${i.caseId}" title="${esc(tip)}" aria-label="${esc(tip)}">${c.kind === 'est' ? '≈ ' : ''}${Math.round(c.a / 100).toLocaleString('cs-CZ')}${c.n > 1 ? ` <small>×${c.n}</small>` : ''}</button>`; };
+  return `<section class="card rway">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><div><div class="k">Ranní dráha</div><div style="font-weight:700;margin-top:2px">Peníze jedou k bráně DNES · dalších 90 dní</div></div>
+      <div class="legend"><span><i style="background:var(--mint)"></i>lze fakturovat</span><span><i style="box-shadow:inset 0 0 0 3px var(--gold)"></i>na cestě</span><span><i style="background:var(--mu)"></i>nárok s datem</span><span><i style="border-style:dashed"></i>≈ odhad</span></div></div>
+    <div class="rwwrap"><div class="rwy">
+      <div class="rwz"><span style="left:0">DNES</span><span style="left:calc(var(--g) + (100% - var(--g)) * .30)">7 DNÍ</span><span style="left:calc(var(--g) + (100% - var(--g)) * .60)">30 DNÍ</span><span style="left:calc(100% - 46px)">90 DNÍ</span></div>
+      <div class="rwgate"><b>${K(readySum)}</b><span>${readyI.length ? 'ťukni na dílek' : 'brána je prázdná'}</span></div>
+      ${lanes.map((L, li) => `<div class="rwl" style="height:${18 + L.rows * 34}px;--c:${SRC(L.s).color}"><span class="rwn">${SI(L.s, 16)}<span>${esc(SRC(L.s).name)}</span></span>${L.xs.map((c, k) => chip(c, li, k)).join('')}</div>`).join('')}
+    </div></div>
     <div style="margin-top:14px"><span class="flag">ODHAD · NE GARANCE</span> <span class="meta">Kolik by mělo přijít na účet (pravidlo: fakturace do 3 dnů od nároku, platba do 3 dnů po faktuře)</span></div>
     <div class="pred">${[7, 30, 90].map(n => `<div><span>do ${n} dní</span><b>${K(C.forecast(I, T, n))}</b></div>`).join('')}</div>
   </section>`;
@@ -500,12 +517,23 @@ function seedCard(x) {
     <span class="cfoot"><span class="lead" style="color:var(--lime)">🌱 klíčí</span><span class="mono">${K(x.amountMinor)}</span></span>
     <span class="nx">${esc(x.source === 'Pro-Factor' ? (x.note ? x.note + ' · ' : '') + 'čeká na uzavření města' : 'čeká na instalaci')}</span></button>`;
 }
+// PŘÍPADY-1 (Myrda 11. 12. 2026): cesta o čtyřech zastávkách; svítí ta, kde zakázka (její rozpracovaná část) je.
+const PATH_FIRST = { 'Domoveo.cz': 'podpis', GOORN: 'montáž', 'Pro-Factor': 'město', Grafika: 'zakázka' };
+function casePath(c, xs, T) {
+  const act = xs.find(i => i.st !== 'PAID' && i.st !== 'LOST') || null, lost = !act && xs.some(i => i.st === 'LOST') && !xs.some(i => i.st === 'PAID');
+  const i = act || xs[xs.length - 1] || {};
+  const stage = !act ? (lost ? 1 : 4) : i.st === 'INVOICED' ? 3 : i.st === 'READY' ? 2 : c.source === 'Domoveo.cz' && !C.isBlocked(i) ? 2 : 1;
+  const names = [PATH_FIRST[c.source] || 'vznik', c.source === 'Domoveo.cz' && c.kind !== 'bonus' ? 'servis' : 'nárok', 'faktura', 'platba'];
+  const part = xs.length > 1 && act ? `<span class="cpart">${esc(act.label)} · ${xs.indexOf(act) + 1}/${xs.length}</span>` : '';
+  return `<span class="cpath${lost ? ' lost' : ''}${stage === 4 ? ' done' : ''}" aria-label="Cesta: ${names.map((n, k) => n + (k < stage ? ' hotovo' : k === stage ? ' teď' : '')).join(', ')}">${part}
+    ${names.map((n, k) => `<span class="cst${k < stage ? ' ok' : ''}${k === stage ? ' now' : ''}${lost && k === 1 ? ' x' : ''}"><i></i><em>${n}</em></span>`).join('')}</span>`;
+}
 function caseCard(c, T) {
   const xs = (c.installments || []).map(i => ({ ...i, st: C.status(i, T) })), sts = xs.map(i => i.st), tot = C.sumMinor(xs) || 1, col = SRC(c.source).color;
   return `<button type="button" class="case${S.open === c.id ? ' on' : ''}${C.integrity(c) ? '' : ' bad'}" style="--sc:${col}" data-a="pick" data-c="${c.id}">
     <span class="src" style="color:${col}">${SI(c.source, 16)}<span>${SRC(c.source).name}${c.kind === 'bonus' ? ' · bonus' : ''}</span><span class="cd">${C.fmtDateShort(c.triggerDate)}</span></span>
     <span class="t">${esc(c.title)}</span>
-    <span class="sbar" aria-label="Stav splátek">${xs.map(i => `<i style="flex:${Math.max(1, i.amountMinor / tot * 100)};background:${C.ST_COLOR[i.st]}" title="${esc(i.label)}: ${C.ST_LABEL[i.st]}"></i>`).join('')}</span>
+    ${casePath(c, xs, T)}
     <span class="cfoot"><span class="lead" style="color:${C.ST_COLOR[sts.includes('READY') ? 'READY' : sts.includes('INVOICED') ? 'INVOICED' : sts.length && sts.every(x => x === 'PAID') ? 'PAID' : sts.length && sts.every(x => x === 'LOST' || x === 'PAID') ? 'LOST' : 'WAITING']}">${caseLead(sts)}</span><span class="mono">${K(C.sumMinor(xs))}</span></span>
     <span class="nx">${esc(caseNext(c, xs, T))}</span></button>`;
 }

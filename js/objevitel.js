@@ -1,7 +1,7 @@
 // Objevitel – deterministické detektory „stop“ nad skutečnými daty. Bez DOM, bez zápisu.
 // Stopa = hypotéza / otázka s důkazy, nikdy fakt (07 MASTER §15, TECH §17). Každá ukáže, z čeho vznikla.
-import { addDays, diffDays, isIso, startOfWeek, startOfMonth, endOfMonth, addMonths, status, expectedPayDate, expectedClaim, ST, SOURCES, fmtKc, fmtDate, fmtDateShort, monShort } from './core.js?v=8.34';
-import { baseline, dmMonthMinor, realParams, provizeNaPodpis } from './laborator.js?v=8.34';
+import { addDays, diffDays, isIso, startOfWeek, startOfMonth, endOfMonth, addMonths, status, expectedPayDate, expectedClaim, ST, SOURCES, fmtKc, fmtDate, fmtDateShort, monShort } from './core.js?v=8.35';
+import { baseline, dmMonthMinor, realParams, provizeNaPodpis } from './laborator.js?v=8.35';
 
 export const CATS = {
   prusecik: { name: 'Průsečík', color: 'var(--gold)', elf: 'prusecik' },

@@ -693,3 +693,39 @@ a{color:var(--mint)}
 .lbpick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
 .lbone{min-height:38px;margin:6px 0;line-height:1.5}
 @media (max-width:640px){.lbpgrid{grid-template-columns:minmax(0,1fr)}}
+/* v8.35 · TEĎ-2 Ranní dráha */
+.rwwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:12px}
+.rwy{position:relative;min-width:560px;--g:118px;padding:26px 0 4px}
+.rwz span{position:absolute;top:0;font:600 10.5px 'JetBrains Mono',monospace;letter-spacing:.12em;color:var(--mu)}
+.rwz span:first-child{color:var(--mint)}
+.rwgate{position:absolute;left:0;top:24px;bottom:0;width:calc(var(--g) - 10px);border-radius:16px;border:1.5px dashed var(--mint);background:color-mix(in srgb,var(--mint) 9%,transparent);display:flex;flex-direction:column;justify-content:flex-end;padding:10px;box-sizing:border-box;animation:gate 3s ease-in-out infinite}
+.rwgate b{font:800 15px Unbounded,sans-serif;color:var(--mint)}.rwgate span{font-size:11px;color:var(--mu)}
+@keyframes gate{50%{box-shadow:0 0 22px color-mix(in srgb,var(--mint) 35%,transparent)}}
+.rwl{position:relative;border-top:1px dashed var(--ln);background:linear-gradient(90deg,transparent var(--g),color-mix(in srgb,var(--c) 5%,transparent))}
+.rwl:first-of-type{border-top:0}
+.rwn{position:absolute;right:4px;top:6px;display:flex;align-items:center;gap:5px;font:600 11px Manrope,sans-serif;color:var(--c);opacity:.85;pointer-events:none}
+.rwc{position:absolute;height:28px;border-radius:10px;border:0;padding:0 8px;font:800 12.5px Manrope,sans-serif;color:var(--bg);background:var(--c);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:rwin .9s cubic-bezier(.2,.9,.3,1.15) both;box-shadow:0 4px 14px color-mix(in srgb,var(--c) 30%,transparent);transition:transform .2s}
+.rwc small{font-weight:600;opacity:.75}
+.rwc:hover,.rwc:focus-visible{transform:translateY(-2px) scale(1.04)}
+.rwc.ready{margin-left:10px;max-width:calc(var(--g) - 30px);animation:rwin .9s both,rwpulse 1.8s ease-in-out 1s infinite}
+.rwc.way{background:color-mix(in srgb,var(--gold) 14%,var(--s1));color:var(--fg);box-shadow:inset 0 0 0 2.5px var(--gold)}
+.rwc.wait{background:color-mix(in srgb,var(--c) 78%,var(--s1))}
+.rwc.est{background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--fg);box-shadow:inset 0 0 0 1.5px var(--c);border:1.5px dashed var(--c)}
+@keyframes rwin{from{opacity:0;transform:translateX(46px)}to{opacity:1;transform:none}}
+@keyframes rwpulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 30%,transparent)}}
+@media (max-width:620px){.rwy{--g:84px;min-width:0}.rwz span{font-size:9.5px;letter-spacing:.04em}.rwn>span{display:none}.rwn{opacity:.6}.rwc small{display:none}.rwc{min-width:62px}.rwgate b{font-size:12.5px}.rwc{font-size:11.5px;padding:0 6px}}
+/* v8.35 · PŘÍPADY-1 cesta na kartě */
+.cpath{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:4px 0 2px;padding-top:2px}
+.cpath .cpart{position:absolute;right:0;top:-17px;font:600 9.5px 'JetBrains Mono',monospace;color:var(--mu);letter-spacing:.04em}
+.cst{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px}
+.cst:before{content:"";position:absolute;top:6px;left:-50%;width:100%;height:3px;background:color-mix(in srgb,var(--sc) 25%,transparent)}
+.cst:first-child:before{display:none}
+.cst.ok:before,.cst.now:before{background:var(--sc)}
+.cst i{position:relative;z-index:1;width:9px;height:9px;border-radius:50%;border:2px solid var(--sc);background:var(--s1)}
+.cst.ok i{background:var(--sc)}
+.cst.now i{width:11px;height:11px;margin-top:-1px;background:var(--s1);box-shadow:0 0 0 4px color-mix(in srgb,var(--sc) 28%,transparent);animation:cnow 1.8s ease-in-out infinite}
+.cst em{font:600 9.5px Manrope,sans-serif;font-style:normal;color:var(--mu);white-space:nowrap}
+.cst.now em{color:var(--fg)}
+.cpath.done .cst i{background:var(--sc)}.cpath.done .cst em{color:var(--fg2)}
+.cpath.lost .cst.x i{border-color:var(--coral);background:var(--coral)}.cpath.lost .cst.x em{color:var(--coral)}
+@keyframes cnow{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--sc) 12%,transparent)}}
