@@ -103,6 +103,32 @@ function krLogo(sym) {
   if (u) return `<img class="klogo" src="${esc(u)}" alt="" width="38" height="38" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'klogo kfb',textContent:'${esc(sym).slice(0, 4)}'}))">`;
   return `<span class="klogo kfb">${esc(sym).slice(0, 4)}</span>`;
 }
+// KRYPTO-1 Trezor (Myrda 11. 12. 2026): číselník trezoru, každá dávka = prstenec, který se plní ke 3 letům; dozrálá zazáří zlatě.
+const KR_COL = { BTC: '#f7931a', ETH: '#8ea4ff', SOL: '#5eead4', NEAR: '#9be37a', ADA: '#6ea8ff', XRP: '#c3bde6', DOT: '#ff9ecf', USDT: '#4ade9b' };
+const krCol = c => KR_COL[c] || ['#f0abfc', '#fbbf24', '#93a5ff', '#86efac', '#fda4af'][[...c].reduce((a, x) => a + x.charCodeAt(0), 0) % 5];
+function krVault(sm, ageMin) {
+  const all = sm.open.slice().sort((a, b) => a.date.localeCompare(b.date)), MAX = 8;
+  const lots = all.length > MAX ? all.slice().sort((a, b) => (a.ripe - b.ripe) || a.daysLeft - b.daysLeft).slice(0, MAX).sort((a, b) => a.date.localeCompare(b.date)) : all;
+  const cx = 200, cy = 200, R0 = 156, step = Math.max(10, Math.min(15, 88 / Math.max(1, lots.length)));
+  const ticks = Array.from({ length: 60 }, (_, k) => { const a = k / 60 * 2 * Math.PI, r2 = k % 5 ? 178 : 170; return `<path d="M${(cx + 186 * Math.cos(a)).toFixed(1)} ${(cy + 186 * Math.sin(a)).toFixed(1)} L${(cx + r2 * Math.cos(a)).toFixed(1)} ${(cy + r2 * Math.sin(a)).toFixed(1)}"/>`; }).join('');
+  const rings = lots.map((l, k) => { const r = R0 - k * step, c = krCol(l.coin), p = Math.min(0.9999, Math.max(0.004, l.progress / 100)), a1 = -Math.PI / 2 + 2 * Math.PI * p;
+    const tip = `${l.coin} · nákup ${C.fmtDate(l.date)} · ${l.ripe ? 'bez daně' : Math.round(l.progress) + ' %, zbývá ' + l.daysLeft + ' ' + plural(l.daysLeft, 'den', 'dny', 'dní')}`;
+    return `<g class="kvr${l.ripe ? ' ripe' : ''}" style="--c:${c};animation-delay:${(k * 0.12).toFixed(2)}s"><title>${esc(tip)}</title><circle cx="${cx}" cy="${cy}" r="${r}" class="kvt" stroke-width="${step - 5}"/>
+      <path d="M${cx} ${cy - r} A${r} ${r} 0 ${p > 0.5 ? 1 : 0} 1 ${(cx + r * Math.cos(a1)).toFixed(1)} ${(cy + r * Math.sin(a1)).toFixed(1)}" class="kva" stroke-width="${step - 5}" pathLength="1" style="--p:${p.toFixed(4)}"/></g>`; }).join('');
+  const inner = Math.max(44, R0 - lots.length * step - 4), ripe = all.filter(l => l.ripe).length;
+  const legend = lots.slice().reverse().map(l => `<div class="kvl" style="--c:${krCol(l.coin)}"><i></i><b>${esc(l.coin)} ${l.date.slice(0, 4)}</b><span>${l.ripe ? 'bez daně ✓' : Math.round(l.progress) + ' % · ' + C.fmtDateShort(l.freeFrom) + ' ' + l.freeFrom.slice(2, 4)}</span></div>`).join('');
+  return `<div class="k" style="color:var(--c-kr)">Trezor · co držíš</div>
+    <div class="kvwrap"><svg class="kvsvg${ripe ? ' hasripe' : ''}" viewBox="0 0 400 400" role="img" aria-label="Trezor: ${lots.length} ${plural(lots.length, 'dávka', 'dávky', 'dávek')}, ${ripe} bez daně">
+      <circle cx="${cx}" cy="${cy}" r="194" class="kvdoor"/><g class="kvticks">${ticks}</g>${rings}
+      <circle cx="${cx}" cy="${cy}" r="${inner}" class="kvhub"/>
+      <text x="${cx}" y="${cy - 12}" class="kvl1">V TREZORU</text>
+      <text x="${cx}" y="${cy + 14}" class="kvl2" data-roll="kr-val" data-v="${Math.round(sm.valueMinor / 100)}">${esc(K(sm.valueMinor))}</text>
+      <text x="${cx}" y="${cy + 34}" class="kvl3">vloženo ${esc(K(sm.costMinor))}</text></svg>
+      <div class="kvside"><div class="kvpl">${sm.plMinor == null ? '<span class="meta">u některých coinů chybí kurz</span>' : `<span class="meta">teď</span> ${krPl(sm.plMinor, null)}`}</div>${legend}${all.length > MAX ? `<div class="meta">+ ${all.length - MAX} dalších dávek níž</div>` : ''}
+        <div class="meta">${ageMin == null ? 'kurzy se načítají…' : 'kurzy CoinGecko před ' + ageMin + ' min'}${S.kpriceErr ? ' · ' + esc(S.kpriceErr) : ''} · <a href="#" data-a="kr-refresh">obnovit</a></div></div></div>
+    <div class="btns"><button type="button" class="btn solid" data-a="kr-buy">+ Zapsat nákup</button>${sm.coins.length ? '<button type="button" class="btn ghost" data-a="kr-sell">Prodáno…</button>' : ''}</div>
+    <div class="meta" style="margin-top:6px">Každý prstenec = jedna dávka, plný = 3 roky držby (bez daně).</div>`;
+}
 function viewKrypto() {
   const k = krData(), T = today();
   if (!S.kprices) S.kprices = krPricesCached();
@@ -122,12 +148,7 @@ function viewKrypto() {
     <div class="kr"><div class="mono">${K(s.proceedsMinor)}</div><div>${krPl(s.profitMinor, null)}</div></div><button type="button" class="ibtn" data-a="kr-unsell" data-id="${esc(s.id)}" aria-label="Smazat prodej">🗑</button></div>`; }).join('');
   return `<div class="grid">
   <div class="hero">
-    <section class="mission"><div class="k" style="color:var(--c-kr)">Krypto · co držíš</div>
-      <div class="big" data-roll="kr-val" data-v="${Math.round(sm.valueMinor / 100)}">${K(sm.valueMinor)}</div>
-      <p>vloženo ${K(sm.costMinor)} · ${sm.plMinor == null ? 'u některých coinů chybí kurz' : 'teď ' + (sm.plMinor >= 0 ? 'v plusu ' : 'v mínusu ') + K(Math.abs(sm.plMinor))}</p>
-      <div class="meta">${ageMin == null ? 'kurzy se načítají…' : 'kurzy CoinGecko před ' + ageMin + ' min'}${S.kpriceErr ? ' · ' + esc(S.kpriceErr) : ''} · <a href="#" data-a="kr-refresh">obnovit</a></div>
-      <div class="btns"><button type="button" class="btn solid" data-a="kr-buy">+ Zapsat nákup</button>${sm.coins.length ? '<button type="button" class="btn ghost" data-a="kr-sell">Prodáno…</button>' : ''}</div>
-    </section>
+    <section class="card kvault">${krVault(sm, ageMin)}</section>
     <section class="card"><div class="k">Daně ${yr} · limit 100 000 Kč (příjmy z prodejů)</div>
       <div class="obar sm" style="margin-top:10px"><i class="${lim.over ? 'l' : 's'}" style="width:${lim.pct}%"></i></div>
       <div class="meta">letos prodáno za ${K(lim.usedMinor)} z 100 000 Kč${lim.over ? ' · <b style="color:var(--coral)">limit překročen – co není přes 3 roky, je nejspíš k danění</b>' : ''}. Realizovaný výsledek letos ${krPl(sm.realizedYearMinor, null)}.</div>
@@ -610,31 +631,45 @@ function detail(c, T) {
 }
 
 /* ---------------- SOUHRN ---------------- */
+// SOUHRN-1 (Myrda 11. 12. 2026): planeta = vše evidované, Saturnův prstenec = stavy, měsíce = zdroje. Ťuk na měsíc přepne prstenec na ten zdroj.
+function souhrnPlanet(I, T, src, t) {
+  const sel = S.souhrnSrc && src.some(x => x.source === S.souhrnSrc) ? S.souhrnSrc : null;
+  const tt = sel ? src.find(x => x.source === sel) : t, tot = Math.max(1, tt.total);
+  const cx = 300, cy = 178, RX = 172, RY = 44, ROT = -12, ST = ['PAID', 'INVOICED', 'READY', 'WAITING', 'LOST'];
+  const segs = []; let a0 = -0.55; for (const k of ST) { const v = tt[k] || 0; if (!v) continue; const a1 = a0 + 2 * Math.PI * Math.max(v / tot, 0.022); segs.push([k, a0, a1]); a0 = a1; }
+  const sc = 2 * Math.PI / Math.max(a0 + 0.55, 2 * Math.PI); // přeškálovat, když minimální šířky přetečou kruh
+  const ring = front => segs.map(([k, s0, s1]) => { s0 = -0.55 + (s0 + 0.55) * sc; s1 = -0.55 + (s1 + 0.55) * sc; let d = '', out = '';
+    for (let j = 0; j <= 40; j++) { const a = s0 + (s1 - s0) * j / 40, on = (Math.sin(a) > 0) === front, pt = (cx + RX * Math.cos(a)).toFixed(1) + ' ' + (cy + RY * Math.sin(a)).toFixed(1);
+      if (on) d += (d ? ' L' : 'M') + pt; else if (d) { out += `<path class="sring-${k}" d="${d}"/>`; d = ''; } }
+    return out + (d ? `<path class="sring-${k}" d="${d}"/>` : ''); }).join('');
+  const n = src.length, moons = src.map((x, k) => {
+    const top = k % 2 === 0, j = Math.floor(k / 2), m = Math.ceil(n / 2), fr = m > 1 ? j / (m - 1) : 0.5, ang = top ? -Math.PI * (0.78 - fr * 0.56) : Math.PI * (0.22 + fr * 0.56), ox = cx + 258 * Math.cos(ang), oy = cy + (top ? 128 : 112) * Math.sin(ang) + (top ? 0 : 24);
+    const r = Math.max(11, Math.min(34, 9 + Math.sqrt(x.total / 100) / 30)), col = SRC(x.source).color, on = sel === x.source;
+    return `<g class="smoon${on ? ' on' : ''}${sel && !on ? ' dim' : ''}" style="--c:${col};animation-delay:${(-k * 0.9).toFixed(1)}s" data-a="souhrn-src" data-s="${esc(x.source)}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(SRC(x.source).name + ' ' + K(x.total))}">
+      <circle cx="${ox.toFixed(0)}" cy="${oy.toFixed(0)}" r="${r + 14}" fill="transparent"/><circle class="mb" cx="${ox.toFixed(0)}" cy="${oy.toFixed(0)}" r="${r.toFixed(0)}" fill="${col}"/>
+      <text x="${ox.toFixed(0)}" y="${(top ? oy - r - 22 : oy + r + 15).toFixed(0)}" class="ml">${esc(SRC(x.source).name.toUpperCase())}</text><text x="${ox.toFixed(0)}" y="${(top ? oy - r - 8 : oy + r + 29).toFixed(0)}" class="mv">${esc(K(x.total))}</text></g>`; }).join('');
+  return `<svg class="splanet" viewBox="0 -20 600 450" role="img" aria-label="Planeta se stavy ${sel ? 'zdroje ' + esc(SRC(sel).name) : 'všech zdrojů'}">
+    <defs><radialGradient id="spg" cx="35%" cy="30%"><stop offset="0" stop-color="#c7d0ff"/><stop offset=".5" stop-color="${sel ? SRC(sel).color : '#6d5bd0'}"/><stop offset="1" stop-color="#1d1650"/></radialGradient></defs>
+    <ellipse class="sorb" cx="${cx}" cy="${cy}" rx="262" ry="96" transform="rotate(${ROT} ${cx} ${cy})"/>
+    <g class="sring" transform="rotate(${ROT} ${cx} ${cy})">${ring(false)}</g>
+    <circle class="sglobe" cx="${cx}" cy="${cy}" r="88" fill="url(#spg)"/>
+    <g class="sring" transform="rotate(${ROT} ${cx} ${cy})">${ring(true)}</g>
+    ${moons}
+    <text x="${cx}" y="350" class="slab">${sel ? esc(SRC(sel).name.toUpperCase()) + ' · CELKEM' : 'CELKEM EVIDOVÁNO'}</text>
+    <text x="${cx}" y="384" class="stot">${esc(K(tt.total))}</text>
+    <text x="${cx}" y="408" class="ssub">${sel ? 'ťukni znovu na měsíc a uvidíš všechno' : S.cases.length + ' ' + plural(S.cases.length, 'případ', 'případy', 'případů') + ' · ' + I.length + ' ' + plural(I.length, 'splátka', 'splátky', 'splátek') + ' · ťukni na měsíc'}</text>
+  </svg>
+  <div class="slegend">${ST.filter(k => tt[k]).map(k => `<span><i class="sring-${k}"></i>${C.ST_LABEL[k]}</span>`).join('')}</div>`;
+}
 function viewSouhrn(I) {
   const T = today(), t = C.totals(I, T), all = Math.max(1, t.total);
   const parts = [['PAID', 'Proplaceno', 'skutečně na účtu'], ['INVOICED', 'Na cestě', 'vyfakturováno, čeká na platbu'], ['READY', 'K akci', 'lze fakturovat hned'], ['WAITING', 'Čeká', 'budoucí nároky a podmínky'], ['LOST', 'Propadlo', 'nepočítá se do „zbývá“']];
   let acc = 0; const stops = parts.map(p => { const a = acc; acc += t[p[0]] / all * 360; return `${C.ST_COLOR[p[0]]} ${a}deg ${acc}deg`; }).join(',');
   const src = C.bySource(I, T).filter((s, k) => k < 4 || s.total > 0);
-  // vnější prstenec = zdroje v barvách planet (Myrda 26. 10. 2026)
-  let acc2 = 0; const srcStops = src.filter(s => s.total > 0).map(s => { const a = acc2; acc2 += s.total / all * 360; return `${SRC(s.source).color} ${a}deg ${acc2}deg`; }).join(',') || '#2a2550 0deg 360deg';
-  // planety: stejná doba oběhu a rovnoměrné rozestupy = nikdy se nesrazí; popisek po oblouku kolem planety, vždy svisle
-  const PER = 90, n = src.length;
-  const planets = src.map((s, pi) => {
-    const sz = Math.round(14 + Math.sqrt(s.total / 100) / 9), name = SRC(s.source).name, col = SRC(s.source).color;
-    const ar = Math.max(sz / 2 + 6, name.length * 6.4 / (Math.PI * 0.85)), W = Math.ceil(2 * (ar + 14)), c = W / 2, inset = [0, 8, 3, 11, 5, 9][pi] ?? 6;
-    const delay = -(PER * pi / n).toFixed(2), pid = 'pl' + pi;
-    return `<div class="orbit" style="inset:${inset}%;border-color:transparent;animation:spin ${PER}s linear infinite;animation-delay:${delay}s"><div class="planet" style="width:${W}px;height:${W}px"><svg class="pls" viewBox="0 0 ${W} ${W}" width="${W}" height="${W}" style="animation:spinr ${PER}s linear infinite;animation-delay:${delay}s" role="img" aria-label="${esc(name)} ${K(s.total)}"><defs><path id="${pid}" d="M ${c - ar} ${c} A ${ar} ${ar} 0 0 1 ${c + ar} ${c}"/></defs><circle cx="${c}" cy="${c}" r="${sz / 2}" fill="${col}" style="filter:drop-shadow(0 0 9px ${col})"/><text class="plt"><textPath href="#${pid}" startOffset="50%" text-anchor="middle">${esc(name)}</textPath></text></svg></div></div>`;
-  }).join('');
   return `<div class="grid g2" style="align-items:center">
-  <section class="card"><div class="k">Stav vesmíru</div>
-    <div class="uni" style="margin-top:10px"><div class="orbit" style="inset:4%"></div><div class="orbit" style="inset:12%"></div>${planets}
-      <div class="donut" style="background:conic-gradient(${srcStops});-webkit-mask:radial-gradient(circle,transparent 50%,#000 51%);mask:radial-gradient(circle,transparent 50%,#000 51%)"></div>
-      <div class="donut st" style="background:conic-gradient(${stops});-webkit-mask:radial-gradient(circle,transparent 66%,#000 67%);mask:radial-gradient(circle,transparent 66%,#000 67%)"></div>
-      <div class="hole"><span>celkem evidováno</span><b>${K(t.total)}</b><span>${S.cases.length} ${plural(S.cases.length, 'případ', 'případy', 'případů')} · ${I.length} ${plural(I.length, 'splátka', 'splátky', 'splátek')}</span></div></div>
-    <div class="meta" style="text-align:center;margin-top:8px">Široký prstenec = podíl zdrojů · tenký vnitřní = stav (proplaceno, na cestě, k akci, čeká)</div>
-  </section>
+  <section class="card supl"><div class="k">Stav vesmíru</div>${souhrnPlanet(I, T, src, t)}</section>
   <section class="card"><div class="k">Z čeho se vesmír skládá</div>
-    ${parts.map(p => `<div class="row"><div class="l"><b><span class="chip" style="color:${C.ST_COLOR[p[0]]};padding:0">●</span> ${p[1]}</b><span>${p[2]}</span></div><span class="mono">${K(t[p[0]])}</span></div>`).join('')}
+    ${parts.map(p => `<div class="row"><div class="l"><b><span class="chip" style="padding:0;color:var(--sr-${({ PAID: 'p', WAITING: 'w', READY: 'r', INVOICED: 'i', LOST: 'l' })[p[0]]})">●</span> ${p[1]}</b><span>${p[2]}</span></div><span class="mono">${K(t[p[0]])}</span></div>`).join('')}
     <div class="row"><div class="l"><b>Zbývá</b><span>celkem − proplaceno − propadlo</span></div><span class="mono" style="color:var(--mint)">${K(t.remaining)}</span></div>
     <div class="k" style="margin-top:18px">Podle zdroje</div>
     <div class="share">${src.map(s => `<i style="width:${s.total / all * 100}%;background:${SRC(s.source).color}"></i>`).join('')}</div>
@@ -1390,6 +1425,7 @@ function handle(e) {
     case 'inv-go': openGoInvoice(); break;
     case 'inv-os': openOsInvoice(); break;
     case 'inv-cfg': openInvSettings(); break;
+    case 'souhrn-src': S.souhrnSrc = S.souhrnSrc === el.dataset.s ? null : el.dataset.s; FX.buzz(8); render(); break;
     case 'inv-open': { const v = S.invoices.find(x => x.id === el.dataset.i); if (v) INV.openInvoiceWindow(v); break; }
     case 'grp': S.grp = el.dataset.g; S.collapsed.clear(); S.opened.clear(); render(); break;
     case 'grp-toggle': { const k = el.dataset.k; if (el.getAttribute('aria-expanded') === 'true') { S.collapsed.add(k); S.opened.delete(k); } else { S.opened.add(k); S.collapsed.delete(k); } render(); break; }

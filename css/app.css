@@ -765,3 +765,50 @@ a{color:var(--mint)}
 .ivt.ghost{border-style:dashed;background:transparent}
 .ivpay{margin-top:5px;padding:5px 8px;min-height:32px;font-size:12px}
 
+/* v8.35 · SOUHRN-1 planeta se stavy */
+:root{--sr-p:#8b7cf6;--sr-w:#e0d9ff;--sr-r:#5eead4;--sr-i:#f5b84a;--sr-l:#ff7a6b}
+:root[data-theme=light]{--sr-p:#6541c4;--sr-w:#b9b0e0;--sr-r:#0a7f6e;--sr-i:#9a5f00;--sr-l:#c23d2a}
+.supl{background:radial-gradient(380px 260px at 50% 40%,color-mix(in srgb,var(--vio) 14%,transparent),transparent 70%),var(--s1)}
+.splanet{display:block;width:100%;height:auto;margin-top:6px;overflow:visible}
+.sorb{fill:none;stroke:var(--ln);stroke-dasharray:3 7}
+.sring path{fill:none;stroke-width:17;transition:stroke .4s}
+.sring-PAID{stroke:var(--sr-p);color:var(--sr-p)}.sring-WAITING{stroke:var(--sr-w);color:var(--sr-w)}.sring-READY{stroke:var(--sr-r);color:var(--sr-r)}.sring-INVOICED{stroke:var(--sr-i);color:var(--sr-i)}.sring-LOST{stroke:var(--sr-l);color:var(--sr-l)}
+.sglobe{filter:drop-shadow(0 0 26px color-mix(in srgb,var(--vio) 45%,transparent));animation:sglow 5s ease-in-out infinite}
+@keyframes sglow{50%{filter:drop-shadow(0 0 40px color-mix(in srgb,var(--vio) 60%,transparent))}}
+.smoon{cursor:pointer;animation:bobm 4.5s ease-in-out infinite;outline:none}
+.smoon .mb{filter:drop-shadow(0 0 10px var(--c));transition:transform .3s;transform-box:fill-box;transform-origin:center}
+.smoon:hover .mb,.smoon:focus-visible .mb,.smoon.on .mb{transform:scale(1.15)}
+.smoon.on .mb{stroke:var(--fg);stroke-width:3}
+.smoon.dim{opacity:.45}
+.smoon .ml{font:700 11px 'JetBrains Mono',monospace;fill:var(--c);text-anchor:middle;letter-spacing:.08em}
+.smoon .mv{font:500 10.5px 'JetBrains Mono',monospace;fill:var(--fg2);text-anchor:middle}
+@keyframes bobm{50%{transform:translateY(-6px)}}
+.slab{font:600 11px 'JetBrains Mono',monospace;fill:var(--mu);text-anchor:middle;letter-spacing:.16em}
+.stot{font:800 30px Unbounded,sans-serif;fill:var(--fg);text-anchor:middle}
+.ssub{font:500 12px Manrope,sans-serif;fill:var(--mu);text-anchor:middle}
+.slegend{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;margin-top:6px;font-size:12px;color:var(--mu)}
+.slegend i{display:inline-block;width:10px;height:10px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:-1px}
+.slegend span{display:inline-flex;align-items:center}
+.slegend i.sring-PAID{background:var(--sr-p)}.slegend i.sring-WAITING{background:var(--sr-w)}.slegend i.sring-READY{background:var(--sr-r)}.slegend i.sring-INVOICED{background:var(--sr-i)}.slegend i.sring-LOST{background:var(--sr-l)}
+/* v8.35 · KRYPTO-1 trezor */
+.kvault{background:radial-gradient(360px 280px at 32% 50%,color-mix(in srgb,var(--c-kr) 13%,transparent),transparent 70%),var(--s1)}
+.kvwrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.kvsvg{flex:1 1 290px;max-width:380px;min-width:240px;height:auto;overflow:visible}
+.kvdoor{fill:color-mix(in srgb,var(--s2) 80%,#000);stroke:var(--bl);stroke-width:4}
+.kvticks path{stroke:var(--bl);stroke-width:2}
+.kvsvg{animation:kvspin 1.6s cubic-bezier(.2,.9,.3,1) both}
+@keyframes kvspin{from{transform:rotate(-40deg);opacity:0}to{transform:none;opacity:1}}
+.kvt{fill:none;stroke:color-mix(in srgb,var(--c) 14%,var(--s1))}
+.kva{fill:none;stroke:var(--c);stroke-linecap:round;stroke-dasharray:var(--p) 1;animation:kvfill 1.6s cubic-bezier(.2,.8,.3,1) both;animation-delay:inherit}
+@keyframes kvfill{from{stroke-dasharray:0 1}}
+.kvr{animation-delay:0s}
+.kvr.ripe .kva{stroke:var(--gold);filter:drop-shadow(0 0 7px var(--gold))}
+.kvsvg.hasripe .kvdoor{stroke:var(--gold);filter:drop-shadow(0 0 14px color-mix(in srgb,var(--gold) 45%,transparent))}
+.kvhub{fill:var(--bg);stroke:var(--gold);stroke-width:2}
+.kvl1{font:600 10px 'JetBrains Mono',monospace;fill:var(--mu);text-anchor:middle;letter-spacing:.14em}
+.kvl2{font:800 19px Unbounded,sans-serif;fill:var(--gold);text-anchor:middle}
+.kvl3{font:500 10.5px Manrope,sans-serif;fill:var(--mu);text-anchor:middle}
+.kvside{flex:1 1 180px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.kvpl{font-size:15px;margin-bottom:4px}
+.kvl{display:grid;grid-template-columns:12px auto 1fr;gap:8px;align-items:center;font-size:12.5px}
+.kvl i{width:10px;height:10px;border-radius:50%;background:var(--c)}.kvl b{font:700 12px 'JetBrains Mono',monospace;color:var(--c)}.kvl span{color:var(--mu);text-align:right}
