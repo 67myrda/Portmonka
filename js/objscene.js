@@ -1,13 +1,13 @@
 // Objevitel – scéna: Sonar stop, karta stopy s důkazy, Rytmus peněz, Hádanka dne, Album. Data spočítá objevitel.js,
 // tady je jen zobrazení a hra. Zápis (zpětná vazba, hádanka) jde přes háček setHooks({ save }), nic jiného nemění.
-import { isCalm, buzz, confetti, mid, ding } from './fx.js?v=8.36';
-import * as O from './objevitel.js?v=8.36';
+import { isCalm, buzz, confetti, mid, ding } from './fx.js?v=8.37';
+import * as O from './objevitel.js?v=8.37';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kc = minor => Math.round((Number(minor) || 0) / 100).toLocaleString('cs-CZ').replace(/ /g, ' ') + ' Kč';
 const SRCC = { 'Pro-Factor': 'var(--c-pf)', 'GOORN': 'var(--c-go)', 'Domoveo.cz': 'var(--c-dm)', 'Grafika': 'var(--c-gr)', 'Krypto': 'var(--c-kr)', '*': 'var(--fg2)' };
 const SRCN = { 'Pro-Factor': 'Pro-Factor', 'GOORN': 'GOORN', 'Domoveo.cz': 'Domoveo', 'Grafika': 'Grafika', 'Krypto': 'Krypto', '*': 'Všechny zdroje' };
-const ELF = p => `img/elf/${p}.webp?v=8.36`;
+const ELF = p => `img/elf/${p}.webp?v=8.37`;
 let hooks = { save: async () => {} };
 export function setHooks(h) { hooks = { ...hooks, ...h }; }
 const mem = { sel: null, cat: null, why: false, src: null, card: null };
