@@ -771,7 +771,7 @@ a{color:var(--mint)}
 .supl{background:radial-gradient(380px 260px at 50% 40%,color-mix(in srgb,var(--vio) 14%,transparent),transparent 70%),var(--s1)}
 .splanet{display:block;width:100%;height:auto;margin-top:6px;overflow:visible}
 .sorb{fill:none;stroke:var(--ln);stroke-dasharray:3 7}
-.sring path{fill:none;stroke-width:17;transition:stroke .4s}
+.sprg path{fill:none;stroke-width:17;transition:stroke .4s}
 .sring-PAID{stroke:var(--sr-p);color:var(--sr-p)}.sring-WAITING{stroke:var(--sr-w);color:var(--sr-w)}.sring-READY{stroke:var(--sr-r);color:var(--sr-r)}.sring-INVOICED{stroke:var(--sr-i);color:var(--sr-i)}.sring-LOST{stroke:var(--sr-l);color:var(--sr-l)}
 .sglobe{filter:drop-shadow(0 0 26px color-mix(in srgb,var(--vio) 45%,transparent));animation:sglow 5s ease-in-out infinite}
 @keyframes sglow{50%{filter:drop-shadow(0 0 40px color-mix(in srgb,var(--vio) 60%,transparent))}}
@@ -812,3 +812,55 @@ a{color:var(--mint)}
 .kvpl{font-size:15px;margin-bottom:4px}
 .kvl{display:grid;grid-template-columns:12px auto 1fr;gap:8px;align-items:center;font-size:12.5px}
 .kvl i{width:10px;height:10px;border-radius:50%;background:var(--c)}.kvl b{font:700 12px 'JetBrains Mono',monospace;color:var(--c)}.kvl span{color:var(--mu);text-align:right}
+/* v8.35 · ÚRODA záhony a sklenice */
+.ubeds{background:linear-gradient(180deg,color-mix(in srgb,var(--vio) 9%,var(--s1)) 0%,var(--s1) 70%)}
+.ubsvg{display:block;width:100%;height:auto;margin-top:8px;overflow:visible}
+.ubn{font:700 11px 'JetBrains Mono',monospace;letter-spacing:.06em}.ubv{font:600 11px 'JetBrains Mono',monospace;fill:var(--fg2)}
+.ubsoil{stroke:var(--tb);stroke-width:16;stroke-linecap:round}.ubfur{stroke:var(--tbf);stroke-opacity:.35;stroke-width:3;stroke-dasharray:2 10;stroke-linecap:round}
+.ubdry{fill:none;stroke:#8a6d4f;stroke-width:3;stroke-linecap:round}.ubnone{font:500 12px Manrope,sans-serif;fill:var(--mu)}
+.upl{cursor:pointer;outline:none;animation:ugrow .9s cubic-bezier(.2,.9,.3,1.2) both}
+.upl:not(.lost){animation:ugrow .9s cubic-bezier(.2,.9,.3,1.2) both,usway 5s ease-in-out 1s infinite}
+.upl:hover,.upl:focus-visible{filter:brightness(1.25) drop-shadow(0 0 6px var(--c))}
+@keyframes ugrow{from{transform:scaleY(0);opacity:0}to{transform:none;opacity:1}}
+@keyframes usway{50%{transform:rotate(3deg)}}
+.ustem{stroke:var(--lime);stroke-width:2.5}.ulf1{fill:var(--green)}.ulf2{fill:var(--lime)}
+.ufl{fill:#fbbf24;filter:drop-shadow(0 0 5px rgba(251,191,36,.6))}.ufc{fill:#fb923c}
+.ukey i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.ukb{background:var(--lime)}.ukf{background:#fbbf24}.ukd{background:#8a6d4f}
+.ujb{fill:color-mix(in srgb,var(--fg) 4%,transparent);stroke:var(--bl);stroke-width:2}
+.ujar.fut .ujb{stroke:var(--ln)}.ujar.click{cursor:pointer}.ujar.click:hover .ujb{stroke:var(--mint)}
+.ujl{fill:var(--bl)}
+.usd{fill:var(--c);fill-opacity:.85;animation:udrop .7s cubic-bezier(.3,1.3,.5,1) both}
+.usd.done{fill:#fbbf24;fill-opacity:1;stroke:var(--c);stroke-width:1.2}
+.usd.lost{fill:#8a6d4f;fill-opacity:.7}
+@keyframes udrop{from{transform:translateY(-140px);opacity:0}to{transform:none;opacity:1}}
+.ujv{font:800 12px Manrope,sans-serif;fill:var(--lime);text-anchor:middle}
+.ujd{font:600 11.5px 'JetBrains Mono',monospace;fill:var(--fg2);text-anchor:middle}.ujd.now{fill:var(--mint)}
+/* v8.35 · DOMOVEO-1 kokpit + DOMOVEO-2 trychtýř */
+.dkok{--vc:#4ade80;background:radial-gradient(420px 260px at 20% 40%,color-mix(in srgb,var(--blue) 12%,transparent),transparent 70%),var(--s1)}
+.dkgrid{display:flex;gap:22px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.dkring{display:flex;gap:16px;align-items:center;flex-wrap:wrap;flex:1 1 380px}
+.dkring.v-bad{--vc:#ff4d6d}.dkring.v-warn{--vc:#a78bfa}.dkring.v-good{--vc:#4ade80}.dkring.v-top{--vc:#ffc928}
+.dkring .gi{display:flex;flex-direction:column;gap:4px;min-width:150px;flex:1}.dkring .gi>b{font-size:1.35rem}
+.dkpod{flex:1 1 300px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.dkv{font-size:2.1rem;color:var(--blue);line-height:1.1}
+.dkbar{display:flex;height:24px;border-radius:8px;overflow:hidden;background:var(--s2)}
+.dkbar i{display:block;height:100%;animation:dkgrow 1.1s cubic-bezier(.2,.9,.3,1) both;transform-origin:left}
+@keyframes dkgrow{from{transform:scaleX(0)}}
+.dkleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--fg2)}.dkleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.dkspark{display:flex;align-items:flex-end;gap:3px;height:54px;margin-top:6px}
+.dkspark i{flex:1;border-radius:3px 3px 1px 1px;background:var(--blue);animation:dkup .8s cubic-bezier(.2,.9,.3,1.2) both;transform-origin:bottom}
+@keyframes dkup{from{transform:scaleY(0)}}
+.dfun{background:radial-gradient(360px 240px at 50% 30%,color-mix(in srgb,var(--mint) 9%,transparent),transparent 70%),var(--s1)}
+.dfw{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;margin:12px auto 8px;max-width:640px}
+.dfs{position:relative;width:var(--w);min-height:46px;display:flex;align-items:center;justify-content:center;background:var(--c);clip-path:polygon(0 0,100% 0,94% 100%,6% 100%);animation:dfin .7s cubic-bezier(.2,.9,.3,1.1) both}
+.dfs b{font:700 12.5px 'JetBrains Mono',monospace;color:#0c0a1d;letter-spacing:.04em}
+.dfs b span{font-weight:500;opacity:.7}
+@keyframes dfin{from{opacity:0;transform:scaleX(.4)}}
+.dfend{display:flex;flex-direction:column;align-items:center;margin-top:8px;padding:10px 22px;border-radius:999px;background:var(--lime);color:#13240d;box-shadow:0 0 24px color-mix(in srgb,var(--lime) 40%,transparent)}
+.dfend .disp{font-size:1.3rem;color:#13240d}.dfend small{font-size:11px;color:#13240d;opacity:.8}
+.dfdrops{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.dfdrops i{position:absolute;top:-6px;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.8;animation:dfdrop 3.2s linear infinite}
+@keyframes dfdrop{to{transform:translateY(320px);opacity:0}}
+.dfs b{white-space:nowrap}
+@media (max-width:480px){.dfs b{font-size:11px;letter-spacing:0}}

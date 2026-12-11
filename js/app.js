@@ -651,9 +651,9 @@ function souhrnPlanet(I, T, src, t) {
   return `<svg class="splanet" viewBox="0 -20 600 450" role="img" aria-label="Planeta se stavy ${sel ? 'zdroje ' + esc(SRC(sel).name) : 'všech zdrojů'}">
     <defs><radialGradient id="spg" cx="35%" cy="30%"><stop offset="0" stop-color="#c7d0ff"/><stop offset=".5" stop-color="${sel ? SRC(sel).color : '#6d5bd0'}"/><stop offset="1" stop-color="#1d1650"/></radialGradient></defs>
     <ellipse class="sorb" cx="${cx}" cy="${cy}" rx="262" ry="96" transform="rotate(${ROT} ${cx} ${cy})"/>
-    <g class="sring" transform="rotate(${ROT} ${cx} ${cy})">${ring(false)}</g>
+    <g class="sprg" transform="rotate(${ROT} ${cx} ${cy})">${ring(false)}</g>
     <circle class="sglobe" cx="${cx}" cy="${cy}" r="88" fill="url(#spg)"/>
-    <g class="sring" transform="rotate(${ROT} ${cx} ${cy})">${ring(true)}</g>
+    <g class="sprg" transform="rotate(${ROT} ${cx} ${cy})">${ring(true)}</g>
     ${moons}
     <text x="${cx}" y="350" class="slab">${sel ? esc(SRC(sel).name.toUpperCase()) + ' · CELKEM' : 'CELKEM EVIDOVÁNO'}</text>
     <text x="${cx}" y="384" class="stot">${esc(K(tt.total))}</text>
@@ -780,6 +780,55 @@ function urRow(x) {
   return `<div class="urrow${x.st === 'lost' ? ' lost' : ''}"${x.caseId ? ` data-a="open" data-c="${x.caseId}" style="cursor:pointer"` : ''}><span class="ust" style="background:${s.color}"></span><div style="min-width:0"><b>${esc(x.title || s.name)}</b><span class="meta">${SI(x.source, 16)}${esc(s.name)}${x.note ? ' · ' + esc(x.note) : ''}</span>
     <span class="upill ${x.st}">${ic} ${lb}${x.st === 'cond' ? ' – ' + (U.WAIT_TXT[x.source] || 'čeká') : x.st === 'done' ? ' – fakturováno' : ' – storno'}</span>${x.approx ? '<span class="upill ap" title="Přesný den obchodu neznáme – podle uzavření města, instalace nebo prvního načtení">≈ den odhadem</span>' : ''}</div><span class="mono">${K(x.amountMinor)}</span></div>`;
 }
+// ÚRODA-1 Záhony + ÚRODA-2 Sklenice dnů (Myrda 11. 12. 2026). Rostlinka/semínko = jeden obchod; výška/velikost podle provize.
+function urBeds(xs) {
+  const srcs = U.UR_SOURCES.filter(s => xs.some(x => x.source === s) || ['Pro-Factor', 'GOORN', 'Domoveo.cz'].includes(s));
+  const W = 720, BH = 78, L = 128, max = Math.max(100000, ...xs.map(x => x.amountMinor));
+  let h = '';
+  srcs.forEach((s, bi) => {
+    const y = 30 + bi * BH + 52, col = SRC(s).color, ps = xs.filter(x => x.source === s).sort((a, b) => a.date.localeCompare(b.date)), sum = ps.filter(x => x.st !== 'lost').reduce((a, x) => a + x.amountMinor, 0);
+    h += `<text x="0" y="${y - 22}" class="ubn" fill="${col}">${esc(SRC(s).name.toUpperCase())}</text><text x="0" y="${y - 6}" class="ubv">${esc(K(sum))}</text>`;
+    h += `<path d="M${L} ${y + 6} H${W - 6}" class="ubsoil"/><path d="M${L} ${y + 2} H${W - 6}" class="ubfur"/>`;
+    if (!ps.length) { h += `<path d="M${L + 22} ${y} q5 -14 -6 -18" class="ubdry"/><text x="${L + 40}" y="${y - 4}" class="ubnone">zatím nic</text>`; return; }
+    const n = ps.length, sp = Math.min(54, (W - L - 30) / n), shown = ps;
+    shown.forEach((x, k) => {
+      const px = L + 20 + k * sp, hh = 12 + Math.sqrt(x.amountMinor / max) * 34, top = y - 4 - hh, click = x.caseId ? `data-a="open" data-c="${x.caseId}"` : `data-a="ur-day" data-d="${x.date}"`;
+      const tip = `${x.title || SRC(s).name} · ${K(x.amountMinor)} · ${x.st === 'done' ? 'sklizeno' : x.st === 'lost' ? 'uschlo' : 'klíčí'}`;
+      h += `<g class="upl ${x.st}" style="--c:${col};animation-delay:${(bi * 0.15 + k * 0.04).toFixed(2)}s;transform-origin:${px.toFixed(0)}px ${y}px" ${click} role="button" tabindex="0" aria-label="${esc(tip)}"><title>${esc(tip)}</title><rect x="${(px - 10).toFixed(0)}" y="${(top - 12).toFixed(0)}" width="20" height="${(hh + 18).toFixed(0)}" fill="transparent"/>`;
+      if (x.st === 'lost') h += `<path d="M${px.toFixed(0)} ${y} q4 ${(-hh * .5).toFixed(0)} -8 ${(-hh * .55).toFixed(0)}" class="ubdry"/><circle cx="${(px - 8).toFixed(0)}" cy="${(y - hh * .55).toFixed(0)}" r="3" fill="#8a6d4f"/>`;
+      else {
+        h += `<path d="M${px.toFixed(0)} ${y} V${top.toFixed(0)}" class="ustem"/><path d="M${px.toFixed(0)} ${(y - hh * .4).toFixed(0)} q-11 -5 -13 -14 q11 2 13 14" class="ulf1"/><path d="M${px.toFixed(0)} ${(y - hh * .6).toFixed(0)} q11 -7 13 -16 q-12 3 -13 16" class="ulf2"/>`;
+        h += x.st === 'done' ? `<circle cx="${px.toFixed(0)}" cy="${(top - 3).toFixed(0)}" r="8" class="ufl"/><circle cx="${px.toFixed(0)}" cy="${(top - 3).toFixed(0)}" r="3.5" class="ufc"/>` : `<circle cx="${px.toFixed(0)}" cy="${(top - 2).toFixed(0)}" r="4.5" fill="${col}"/>`;
+      }
+      h += '</g>';
+    });
+  });
+  const H = 30 + srcs.length * BH + 10;
+  return `<section class="card ubeds"><div class="k">Záhony · každá rostlinka je jeden obchod</div>
+    <svg class="ubsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Záhony zdrojů s obchody">${h}</svg>
+    <div class="ukey"><span><i class="ukb"></i><b>klíčí</b></span><span><i class="ukf"></i><b>sklizeno</b> – fakturováno</span><span><i class="ukd"></i><b>uschlo</b> – storno, propadlo</span></div></section>`;
+}
+function urJars(cols, view) {
+  const n = cols.length, W = 720, H = 210, gap = n > 14 ? 4 : 18, jw = (W - gap * (n - 1)) / n, jh = 140, y0 = 30;
+  const max = Math.max(1, ...cols.map(c => c.xs.length ? c.xs.reduce((a, x) => a + x.amountMinor, 0) : 0));
+  let h = '';
+  cols.forEach((c, i) => {
+    const x0 = i * (jw + gap), lab = c.day ? (view === 'week' ? DNS[i] : String(Number(c.day.slice(8)))) : c.label;
+    const click = c.day && !c.future ? `data-a="ur-day" data-d="${c.day}" role="button" tabindex="0"` : '';
+    h += `<g class="ujar${c.future ? ' fut' : ''}${click ? ' click' : ''}" ${click}><title>${esc(c.day ? C.fmtDate(c.day) : lab)}: ${esc(K(c.sum.live))}</title>`;
+    h += `<path d="M${x0.toFixed(1)} ${y0} v${jh - 12} q0 12 12 12 h${(jw - 24).toFixed(1)} q12 0 12 -12 v-${jh - 12}" class="ujb"/><rect x="${(x0 - 2).toFixed(1)}" y="${y0 - 8}" width="${(jw + 4).toFixed(1)}" height="8" rx="4" class="ujl"/>`;
+    // semínka od dna, po řádcích
+    const seeds = c.xs.slice().sort((a, b) => b.amountMinor - a.amountMinor);
+    let rad = sd => Math.max(2.2, Math.min(jw / 2 - 3, (n > 14 ? 2 : 4) + Math.sqrt(sd.amountMinor / 100) / (n > 14 ? 9 : 4.5)));
+    const place = sc => { const out = []; let cx = x0 + 4, cy = y0 + jh - 4, rowH = 0; for (const sd of seeds) { const r = rad(sd) * sc; if (cx + 2 * r > x0 + jw - 3) { cx = x0 + 4; cy -= rowH + 1; rowH = 0; } out.push([cx + r, cy - r, r, sd]); cx += 2 * r + 1; rowH = Math.max(rowH, 2 * r); } return { out, top: cy - rowH }; };
+    let sc = 1, pl = place(sc); while (pl.top < y0 + 6 && sc > 0.3) { sc *= 0.85; pl = place(sc); }
+    pl.out.forEach(([cx, cy, r, sd], k) => { h += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" class="usd ${sd.st}" style="--c:${SRC(sd.source).color};animation-delay:${(i * 0.06 + k * 0.03).toFixed(2)}s"/>`; });
+    if (c.sum.live && n <= 14) h += `<text x="${(x0 + jw / 2).toFixed(1)}" y="${y0 - 14}" class="ujv">${esc(kShort(c.sum.live))}</text>`;
+    if (n <= 14 || Number(lab) % 5 === 1) h += `<text x="${(x0 + jw / 2).toFixed(1)}" y="${y0 + jh + 20}" class="ujd${c.day === today() ? ' now' : ''}">${esc(lab)}</text>`;
+    h += '</g>';
+  });
+  return `<svg class="urchart ujars" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sklenice dnů se semínky obchodů">${h}</svg>`;
+}
 function viewUroda() {
   const T = today(), all = urSeeds(), v = S.urView;
   if (!S.urAnchor) S.urAnchor = T;
@@ -815,7 +864,8 @@ function viewUroda() {
   return `<div class="grid"><section class="card urhead"><div class="urtop"><div><div class="k">Úroda · co nám práce přinese podle dne obchodu</div><h2 class="disp urh">${UR_VIEWS.find(x => x[0] === v)[1]}</h2></div>${seg}</div>
     <div class="unav"><button type="button" class="ibtn" data-a="ur-shift" data-d="-1" aria-label="Předchozí" ${prevDis ? 'disabled' : ''}>‹</button><span class="mono">${urLabel(v, r)}</span><button type="button" class="ibtn" data-a="ur-shift" data-d="1" aria-label="Další" ${nextDis ? 'disabled' : ''}>›</button></div>
     <div class="ubig"><span class="disp">${K(sm.live)}</span><span class="meta">zaseto · ${sm.count} ${plural(sm.count, 'obchod', 'obchody', 'obchodů')}</span>${d != null ? `<span class="ucmp${d < 0 ? ' down' : ''}">${d >= 0 ? '+' : ''}${d} % proti: ${cmpTxt}</span>` : ''}</div>${strip(sm)}</section>
-    <section class="card">${legend}${urChart(cols, v)}${v !== 'day' ? '<div class="meta">Ťukni na sloupec a otevřou se Semínka toho dne.</div>' : ''}</section>
+    ${urBeds(xs)}
+    <section class="card">${v === 'day' ? legend + urChart(cols, v) : `<div class="k">Sklenice dnů · každé semínko je jeden obchod</div>${urJars(cols, v)}<div class="meta">Ťukni na sklenici a otevřou se Semínka toho dne. Zlatě = sklizeno, barevně = klíčí, hnědě = uschlo.</div>`}</section>
     ${srcCards(sm)}
     <section class="card"><div class="elfline">${ELF(sm.live ? 'hura' : 'klid', 72)}<div>${elf}</div></div></section>
     <section class="card"><div class="k">Deník obchodů</div><div class="ufeed">${days.length ? days.slice(0, lim).map(dd => `<div class="uday"><div class="udh"><span>${DNL[dow(dd)]} ${C.fmtDateShort(dd)}</span><b class="mono">${K(byDay[dd].filter(x => x.st !== 'lost').reduce((a, x) => a + x.amountMinor, 0))}</b></div>${byDay[dd].map(urRow).join('')}</div>`).join('') + (days.length > lim ? `<div class="meta" style="text-align:center">… a další ${days.length - lim} ${plural(days.length - lim, 'den', 'dny', 'dní')} – ťukni na sloupec v grafu</div>` : '') : '<div class="empty">Žádné obchody v tomto období.</div>'}</div></section>
@@ -924,12 +974,52 @@ function dmGauge(pct, prev) {
     <g class="gn" style="--rot:${(Math.min(100, Math.max(0, pct)) * 1.8 - 90).toFixed(1)}deg"><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - R + 10}"/><circle cx="${cx}" cy="${cy}" r="7"/></g></svg>`;
 }
 // Přehled běžícího měsíce z Domovea (backend 1× za hodinu ve všední dny). Odpovídá tabulce, kterou chce Myrda vidět jako první.
+// DOMOVEO-1 Kokpit měsíce (Myrda 11. 12. 2026): úspěšnost v dnešním barevném kruhu + podklad jako jeden pruh + rytmus schůzek.
+function dmKokpit(m, T, mi, cur) {
+  const u = m.uspesnost, pv = m.predchozi && cur && +T.slice(8, 10) <= 11 ? m.predchozi : null, pd = pv || m, pmi = +pd.obdobi.slice(5, 7) - 1;
+  const d = +T.slice(8, 10), uzd = +pd.uzaverka.slice(8, 10), left = pv ? uzd - d : C.diffDays(T, pd.uzaverka);
+  const badge = pv && d > uzd ? 'podklad dnes ráno' : left === 0 ? 'uzávěrka dnes' : left > 0 ? `uzávěrka za ${left} ${plural(left, 'den', 'dny', 'dní')}` : 'po uzávěrce';
+  const parts = [['odservisováno', pd.odservisovanoMinor, 'var(--blue)'], ['servis v plánu', pd.planMinor, 'color-mix(in srgb,var(--blue) 55%,var(--s3))'], [`schůzky ${pd.schuzkyPocet} × ${m.schuzkySazba}`, pd.schuzkyMinor, 'var(--vio2)'], ['bez termínu', pd.bezTerminuMinor || 0, 'var(--s3)']];
+  const tot = Math.max(1, parts.reduce((a, p) => a + p[1], 0));
+  let ring = '';
+  if (u) {
+    const v = DM.verdict(u.pct), tt = DM.toTarget(u.objednavky, u.formulare), dl = u.minulyPct != null ? u.pct - u.minulyPct : null;
+    ring = `<div class="dkring v-${v.k}">${dmRing(u.pct, u.minulyPct, v.t)}<div class="gi"><b class="disp">${u.objednavky} z ${u.formulare}</b><span>nabídek je objednávka</span>
+      ${dl != null ? `<span class="dd ${dl > 0 ? 'up' : dl < 0 ? 'dn' : ''}">${dl > 0 ? '▲ +' : dl < 0 ? '▼ ' : '■ '}${dl} b. proti ${MON_L[(mi + 11) % 12]}</span>` : ''}
+      <span class="meta">${tt.need ? `do ${DM.TARGET_PCT} % chybí ${tt.need} ${plural(tt.need, 'objednávka', 'objednávky', 'objednávek')} v řadě` : `rezerva ${tt.spare} ${plural(tt.spare, 'nabídka', 'nabídky', 'nabídek')} nad ${DM.TARGET_PCT} %`}</span></div></div>`;
+  }
+  const dny = (S.schuzky && S.schuzky.dny) || {}, days = []; for (let k = 27; k >= 0; k--) { const dd = C.addDays(T, -k); if (dow(dd) < 5) days.push([dd, (dny[dd] || {}).h || 0]); }
+  const mx = Math.max(3, ...days.map(x => x[1]));
+  return `<section class="card dkok"><div class="k">Domoveo · kokpit · ${MON_N[mi]}</div>
+    <div class="dkgrid">${ring}
+      <div class="dkpod"><div class="meta">PODKLAD ${dmDm(pd.podklad)} · ${MON_N[pmi].toUpperCase()} <span class="dmbadge">${badge}</span></div>
+        <div class="dkv disp" data-roll="dk-pod" data-v="${Math.round(pd.pravdepodobneMinor / 100)}">${K(pd.pravdepodobneMinor)}</div>
+        <div class="dkbar">${parts.filter(p => p[1]).map(p => `<i style="width:${(p[1] / tot * 100).toFixed(1)}%;background:${p[2]}" title="${esc(p[0] + ' ' + K(p[1]))}"></i>`).join('')}</div>
+        <div class="dkleg">${parts.filter(p => p[1]).map(p => `<span><i style="background:${p[2]}"></i>${esc(p[0])} · ${K(p[1])}</span>`).join('')}</div>
+        <div class="dkspark" aria-label="Schůzky po dnech, poslední 4 týdny">${days.map(([dd, h]) => `<i style="height:${Math.max(3, h / mx * 100)}%;${h ? '' : 'background:var(--s3)'}" title="${C.fmtDateShort(dd)}: ${h}"></i>`).join('')}</div>
+        <div class="meta">schůzky po dnech · poslední 4 týdny</div></div></div></section>`;
+}
+// DOMOVEO-2 Trychtýř měsíce: doporučení → schůzky → nabídky → podpisy → servis → peníze.
+function dmFunnel(m, T, mi) {
+  const u = m.uspesnost || {}, r = m.doporuceni || {}, ym = m.obdobi;
+  const signed = S.cases.filter(c => c.source === 'Domoveo.cz' && c.kind !== 'bonus' && String(c.triggerDate).startsWith(ym));
+  const serv = signed.filter(c => (c.installments || []).some(i => i.conditionSatisfiedDate && !i.lostAt)).length;
+  const st = [['DOPORUČENÍ', r.zadano, '#93a5ff'], ['SCHŮZKY', m.schuzkyPocet, '#6ea8ff'], ['NABÍDKY', u.formulare, '#5eead4'], ['PODPISY', u.objednavky ?? signed.length, '#4ade9b'], ['SERVIS', serv, '#86efac']].filter(x => x[1] != null);
+  if (st.length < 3) return '';
+  const mx = Math.max(...st.map(x => x[1]), 1);
+  return `<section class="card dfun"><div class="k">Trychtýř · ${MON_N[mi]}</div>
+    <div class="dfw">${st.map((x, k) => { const w = 46 + 54 * x[1] / mx, pc = k && st[k - 1][1] ? Math.round(x[1] / st[k - 1][1] * 100) : null;
+      return `<div class="dfs" style="--w:${w.toFixed(1)}%;--c:${x[2]};animation-delay:${(k * 0.12).toFixed(2)}s"><b>${x[0]} · ${x[1]}${pc != null ? `<span> · ${pc} %</span>` : ''}</b></div>`; }).join('')}
+      <div class="dfend"><span class="disp">${K(m.pravdepodobneMinor)}</span><small>pravděpodobně v podkladu ${dmDm(m.podklad)}</small></div>
+      <div class="dfdrops" aria-hidden="true">${[0, 1, 2, 3, 4].map(k => `<i style="left:${38 + k * 6}%;animation-delay:${k * 0.5}s"></i>`).join('')}</div></div>
+    <div class="meta">Procento = kolik z předchozího schodu prošlo dál. Doporučení zadávají klienti, schůzky a nabídky jsou z Domovea.</div></section>`;
+}
 function dmMesicCard(T) {
   const m = S.mesic;
   if (!m) return `<section class="card"><div class="k">Domoveo · tento měsíc</div><div class="meta">Přehled měsíce zatím nedorazil z backendu (čte Domoveo jednou za hodinu ve všední dny).</div></section>`;
   const mi = +m.obdobi.slice(5, 7) - 1, cur = m.obdobi === T.slice(0, 7), zak = n => n + ' ' + plural(n, 'zakázka', 'zakázky', 'zakázek');
   const row = (l, sub, v, cls = '') => `<div class="dmr ${cls}"><span>${l}${sub ? `<small>${sub}</small>` : ''}</span><b class="mono">${K(v)}</b></div>`;
-  let h = '';
+  let h = dmKokpit(m, T, mi, cur) + dmFunnel(m, T, mi);
   const pv = m.predchozi;
   if (pv && cur) {
     const pmi = +pv.obdobi.slice(5, 7) - 1, d = +T.slice(8, 10), uzd = +pv.uzaverka.slice(8, 10), left = uzd - d;
@@ -949,15 +1039,6 @@ function dmMesicCard(T) {
     ${row('+ zatím bez termínu servisu', zak(m.bezTerminuPocet), m.bezTerminuMinor)}
     ${row('= vše sepsané v ' + MON_L[mi], 'když proběhnou všechny servisy', m.vseMinor, 's2')}</div>
     <div class="meta">Provize ${m.sazbaFiremni} % (vlastní klient ${m.sazbaVlastni} %) z ceny bez DPH + ${m.schuzkySazba} Kč za schůzku zakončenou objednávkou (i později potvrzenou) nebo podpisem „bez zájmu“ (od 4. 11.). Servis po ${dmDm(m.uzaverka)} se posune do dalšího podkladu.${m.technici > 1 ? ' Součet za ' + m.technici + ' techniky.' : ''}</div></section>`;
-  const u = m.uspesnost;
-  if (u) {
-    const v = DM.verdict(u.pct), tt = DM.toTarget(u.objednavky, u.formulare), dl = u.minulyPct != null ? u.pct - u.minulyPct : null, pmi = (mi + 11) % 12;
-    h += `<section class="card dmsucc v-${v.k}"><div class="k">Úspěšnost nabídek · ${MON_N[mi]}</div><div class="dmsw">${dmRing(u.pct, u.minulyPct, v.t)}
-      <div class="gi"><b class="disp">${u.objednavky} z ${u.formulare}</b><span>nabídek sepsaných u klienta je objednávka</span>
-      ${dl != null ? `<span class="dd ${dl > 0 ? 'up' : dl < 0 ? 'dn' : ''}">${dl > 0 ? '▲ +' : dl < 0 ? '▼ ' : '■ '}${dl} b. proti ${MON_L[pmi]} (${u.minulyPct} %)</span>` : ''}
-      <span>${tt.need ? `Do ${DM.TARGET_PCT} % chybí <b>${tt.need}</b> ${plural(tt.need, 'objednávka', 'objednávky', 'objednávek')} v řadě.` : `Rezerva: ještě <b>${tt.spare}</b> ${plural(tt.spare, 'nabídka', 'nabídky', 'nabídek')} bez podpisu a jste nad ${DM.TARGET_PCT} %.`}</span>
-      <span class="meta">${u.obratPct != null ? 'Podle obratu ' + u.obratPct + ' %. ' : ''}Schůzky bez zájmu se nepočítají.${m.objednavky ? ` Objednávky ${m.objednavky.n} za ${K(m.objednavky.kc * 100)}, nabídky ${m.nabidky ? m.nabidky.n : 0}${m.poTerminu && m.poTerminu.n ? ' + ' + m.poTerminu.n + ' po termínu' : ''} (s DPH).` : ''}</span></div></div></section>`;
-  }
   const r = m.doporuceni;
   if (r && r.zadano != null) {
     const pmi = (mi + 11) % 12, dd = (a, b, f) => a == null || b == null ? '' : `<span class="dd ${a > b ? 'up' : a < b ? 'dn' : ''}">${a > b ? '▲' : a < b ? '▼' : '■'} ${f(b)} v ${MON_L[pmi]}</span>`;
