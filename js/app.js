@@ -1,19 +1,19 @@
 // Portmonka 08 – UI nad deterministickým jádrem (core.js) a datovou vrstvou (store.js).
-import * as C from './core.js?v=8.34';
-import { createFirestoreStore, createMemoryStore } from './store.js?v=8.34';
-import * as O from './orbit.js?v=8.34';
-import * as U from './uroda.js?v=8.34';
-import * as DM from './domoveo.js?v=8.34';
-import * as INV from './invoice.js?v=8.34';
-import * as KR from './krypto.js?v=8.34';
-import * as FX from './fx.js?v=8.34';
-import * as OS from './orbitscene.js?v=8.34';
-import * as TS from './timescene.js?v=8.34';
-import { startSky } from './sky.js?v=8.34';
-import * as OB from './objevitel.js?v=8.34';
-import * as LB from './laborator.js?v=8.34';
-import * as OBS from './objscene.js?v=8.34';
-import * as LBS from './labscene.js?v=8.34';
+import * as C from './core.js?v=8.35';
+import { createFirestoreStore, createMemoryStore } from './store.js?v=8.35';
+import * as O from './orbit.js?v=8.35';
+import * as U from './uroda.js?v=8.35';
+import * as DM from './domoveo.js?v=8.35';
+import * as INV from './invoice.js?v=8.35';
+import * as KR from './krypto.js?v=8.35';
+import * as FX from './fx.js?v=8.35';
+import * as OS from './orbitscene.js?v=8.35';
+import * as TS from './timescene.js?v=8.35';
+import { startSky } from './sky.js?v=8.35';
+import * as OB from './objevitel.js?v=8.35';
+import * as LB from './laborator.js?v=8.35';
+import * as OBS from './objscene.js?v=8.35';
+import * as LBS from './labscene.js?v=8.35';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 const S = { podklady: {}, goornAdresy: {}, invoiceCfg: null, invoices: [], showInvCfg: false, tab: 'ted', user: null, cases: [], offers: null, uroda: null, schuzky: null, mesic: null, nabidkyDny: null, orbitSaved: null, dmView: 'week', dmAnchor: null, urView: 'week', urAnchor: null, urSpan: 6, grp: 'month', collapsed: new Set(), opened: new Set(), loaded: false, filter: 'all', q: '', open: null, incMode: 'month', sel: new Set(), showWhy: false, busy: false, err: null };
@@ -33,8 +33,8 @@ const ICON = {
   reload: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>'
 };
 const MARK = '<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="11" width="34" height="24" rx="8" fill="none" stroke="#5eead4" stroke-width="3"></rect><path d="M11 11 C11 4 29 4 29 11" fill="none" stroke="#b493ff" stroke-width="3" stroke-linecap="round"></path><circle cx="20" cy="23" r="4" fill="#5eead4"></circle><circle cx="31" cy="6" r="2" fill="#f5b84a"></circle></svg>';
-const ELF = (pose = 'klid', size = 96) => `<img class="elfimg" src="img/elf/${pose}.webp?v=8.34" alt="Skřítek Portmonky" width="${size}" height="${size}" loading="lazy">`;
-const SI = (s, sz = 22) => SRC(s).icon ? `<img class="si" src="img/src/${SRC(s).icon}.webp?v=8.34" alt="" width="${sz}" height="${sz}" loading="lazy">` : SRC(s).emoji ? `<span class="si si-e" style="font-size:${Math.round(sz * .8)}px" aria-hidden="true">${SRC(s).emoji}</span>` : '';
+const ELF = (pose = 'klid', size = 96) => `<img class="elfimg" src="img/elf/${pose}.webp?v=8.35" alt="Skřítek Portmonky" width="${size}" height="${size}" loading="lazy">`;
+const SI = (s, sz = 22) => SRC(s).icon ? `<img class="si" src="img/src/${SRC(s).icon}.webp?v=8.35" alt="" width="${sz}" height="${sz}" loading="lazy">` : SRC(s).emoji ? `<span class="si si-e" style="font-size:${Math.round(sz * .8)}px" aria-hidden="true">${SRC(s).emoji}</span>` : '';
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2600); }
 
@@ -103,6 +103,32 @@ function krLogo(sym) {
   if (u) return `<img class="klogo" src="${esc(u)}" alt="" width="38" height="38" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'klogo kfb',textContent:'${esc(sym).slice(0, 4)}'}))">`;
   return `<span class="klogo kfb">${esc(sym).slice(0, 4)}</span>`;
 }
+// KRYPTO-1 Trezor (Myrda 11. 12. 2026): číselník trezoru, každá dávka = prstenec, který se plní ke 3 letům; dozrálá zazáří zlatě.
+const KR_COL = { BTC: '#f7931a', ETH: '#8ea4ff', SOL: '#5eead4', NEAR: '#9be37a', ADA: '#6ea8ff', XRP: '#c3bde6', DOT: '#ff9ecf', USDT: '#4ade9b' };
+const krCol = c => KR_COL[c] || ['#f0abfc', '#fbbf24', '#93a5ff', '#86efac', '#fda4af'][[...c].reduce((a, x) => a + x.charCodeAt(0), 0) % 5];
+function krVault(sm, ageMin) {
+  const all = sm.open.slice().sort((a, b) => a.date.localeCompare(b.date)), MAX = 8;
+  const lots = all.length > MAX ? all.slice().sort((a, b) => (a.ripe - b.ripe) || a.daysLeft - b.daysLeft).slice(0, MAX).sort((a, b) => a.date.localeCompare(b.date)) : all;
+  const cx = 200, cy = 200, R0 = 156, step = Math.max(10, Math.min(15, 88 / Math.max(1, lots.length)));
+  const ticks = Array.from({ length: 60 }, (_, k) => { const a = k / 60 * 2 * Math.PI, r2 = k % 5 ? 178 : 170; return `<path d="M${(cx + 186 * Math.cos(a)).toFixed(1)} ${(cy + 186 * Math.sin(a)).toFixed(1)} L${(cx + r2 * Math.cos(a)).toFixed(1)} ${(cy + r2 * Math.sin(a)).toFixed(1)}"/>`; }).join('');
+  const rings = lots.map((l, k) => { const r = R0 - k * step, c = krCol(l.coin), p = Math.min(0.9999, Math.max(0.004, l.progress / 100)), a1 = -Math.PI / 2 + 2 * Math.PI * p;
+    const tip = `${l.coin} · nákup ${C.fmtDate(l.date)} · ${l.ripe ? 'bez daně' : Math.round(l.progress) + ' %, zbývá ' + l.daysLeft + ' ' + plural(l.daysLeft, 'den', 'dny', 'dní')}`;
+    return `<g class="kvr${l.ripe ? ' ripe' : ''}" style="--c:${c};animation-delay:${(k * 0.12).toFixed(2)}s"><title>${esc(tip)}</title><circle cx="${cx}" cy="${cy}" r="${r}" class="kvt" stroke-width="${step - 5}"/>
+      <path d="M${cx} ${cy - r} A${r} ${r} 0 ${p > 0.5 ? 1 : 0} 1 ${(cx + r * Math.cos(a1)).toFixed(1)} ${(cy + r * Math.sin(a1)).toFixed(1)}" class="kva" stroke-width="${step - 5}" pathLength="1" style="--p:${p.toFixed(4)}"/></g>`; }).join('');
+  const inner = Math.max(44, R0 - lots.length * step - 4), ripe = all.filter(l => l.ripe).length;
+  const legend = lots.slice().reverse().map(l => `<div class="kvl" style="--c:${krCol(l.coin)}"><i></i><b>${esc(l.coin)} ${l.date.slice(0, 4)}</b><span>${l.ripe ? 'bez daně ✓' : Math.round(l.progress) + ' % · ' + C.fmtDateShort(l.freeFrom) + ' ' + l.freeFrom.slice(2, 4)}</span></div>`).join('');
+  return `<div class="k" style="color:var(--c-kr)">Trezor · co držíš</div>
+    <div class="kvwrap"><svg class="kvsvg${ripe ? ' hasripe' : ''}" viewBox="0 0 400 400" role="img" aria-label="Trezor: ${lots.length} ${plural(lots.length, 'dávka', 'dávky', 'dávek')}, ${ripe} bez daně">
+      <circle cx="${cx}" cy="${cy}" r="194" class="kvdoor"/><g class="kvticks">${ticks}</g>${rings}
+      <circle cx="${cx}" cy="${cy}" r="${inner}" class="kvhub"/>
+      <text x="${cx}" y="${cy - 12}" class="kvl1">V TREZORU</text>
+      <text x="${cx}" y="${cy + 14}" class="kvl2" data-roll="kr-val" data-v="${Math.round(sm.valueMinor / 100)}">${esc(K(sm.valueMinor))}</text>
+      <text x="${cx}" y="${cy + 34}" class="kvl3">vloženo ${esc(K(sm.costMinor))}</text></svg>
+      <div class="kvside"><div class="kvpl">${sm.plMinor == null ? '<span class="meta">u některých coinů chybí kurz</span>' : `<span class="meta">teď</span> ${krPl(sm.plMinor, null)}`}</div>${legend}${all.length > MAX ? `<div class="meta">+ ${all.length - MAX} dalších dávek níž</div>` : ''}
+        <div class="meta">${ageMin == null ? 'kurzy se načítají…' : 'kurzy CoinGecko před ' + ageMin + ' min'}${S.kpriceErr ? ' · ' + esc(S.kpriceErr) : ''} · <a href="#" data-a="kr-refresh">obnovit</a></div></div></div>
+    <div class="btns"><button type="button" class="btn solid" data-a="kr-buy">+ Zapsat nákup</button>${sm.coins.length ? '<button type="button" class="btn ghost" data-a="kr-sell">Prodáno…</button>' : ''}</div>
+    <div class="meta" style="margin-top:6px">Každý prstenec = jedna dávka, plný = 3 roky držby (bez daně).</div>`;
+}
 function viewKrypto() {
   const k = krData(), T = today();
   if (!S.kprices) S.kprices = krPricesCached();
@@ -122,12 +148,7 @@ function viewKrypto() {
     <div class="kr"><div class="mono">${K(s.proceedsMinor)}</div><div>${krPl(s.profitMinor, null)}</div></div><button type="button" class="ibtn" data-a="kr-unsell" data-id="${esc(s.id)}" aria-label="Smazat prodej">🗑</button></div>`; }).join('');
   return `<div class="grid">
   <div class="hero">
-    <section class="mission"><div class="k" style="color:var(--c-kr)">Krypto · co držíš</div>
-      <div class="big" data-roll="kr-val" data-v="${Math.round(sm.valueMinor / 100)}">${K(sm.valueMinor)}</div>
-      <p>vloženo ${K(sm.costMinor)} · ${sm.plMinor == null ? 'u některých coinů chybí kurz' : 'teď ' + (sm.plMinor >= 0 ? 'v plusu ' : 'v mínusu ') + K(Math.abs(sm.plMinor))}</p>
-      <div class="meta">${ageMin == null ? 'kurzy se načítají…' : 'kurzy CoinGecko před ' + ageMin + ' min'}${S.kpriceErr ? ' · ' + esc(S.kpriceErr) : ''} · <a href="#" data-a="kr-refresh">obnovit</a></div>
-      <div class="btns"><button type="button" class="btn solid" data-a="kr-buy">+ Zapsat nákup</button>${sm.coins.length ? '<button type="button" class="btn ghost" data-a="kr-sell">Prodáno…</button>' : ''}</div>
-    </section>
+    <section class="card kvault">${krVault(sm, ageMin)}</section>
     <section class="card"><div class="k">Daně ${yr} · limit 100 000 Kč (příjmy z prodejů)</div>
       <div class="obar sm" style="margin-top:10px"><i class="${lim.over ? 'l' : 's'}" style="width:${lim.pct}%"></i></div>
       <div class="meta">letos prodáno za ${K(lim.usedMinor)} z 100 000 Kč${lim.over ? ' · <b style="color:var(--coral)">limit překročen – co není přes 3 roky, je nejspíš k danění</b>' : ''}. Realizovaný výsledek letos ${krPl(sm.realizedYearMinor, null)}.</div>
@@ -235,7 +256,7 @@ function header() {
   const dots = PV.map((t, k) => `<button type="button" class="pvd${k === ci ? ' on' : ''}${t[3] ? ' soon' : ''}" data-a="tab" data-t="${t[0]}" style="--c:${t[2]}" aria-label="${t[1]}${t[3] ? ' (připravuju)' : ''}"></button>`).join('');
   const tools = [['add', ICON.plus + 'Přidat záznam'], ['theme', (light ? '🌙 Tmavé' : '☀️ Světlé') + ' téma'], ['sound', (FX.isSound() ? '🔔 Zvuk zapnutý' : '🔕 Zvuk vypnutý')], ['calm', FX.isCalm() ? '🌙 Klidný režim zapnutý' : '✨ Animace zapnuté'], ['help-go', '❓ Vysvětlivky'], ['reload', ICON.reload + 'Obnovit data'], ['logout', ICON.out + (DEMO ? 'Ukončit ukázku' : 'Odhlásit')]];
   return `<header class="top pvtop"><div class="top-in">
-    <div class="brand"><img class="logo" src="img/logo-96.webp?v=8.34" alt="" width="40" height="40"><b class="wm pvwm">Portmonka</b>${DEMO ? '<span class="demo">UKÁZKA</span>' : ''}</div>
+    <div class="brand"><img class="logo" src="img/logo-96.webp?v=8.35" alt="" width="40" height="40"><b class="wm pvwm">Portmonka</b>${DEMO ? '<span class="demo">UKÁZKA</span>' : ''}</div>
     <button type="button" class="ibtn pvmore${S.menu ? ' on' : ''}" data-a="menu" aria-expanded="${!!S.menu}" aria-label="Nabídka: přidat, téma, zvuk, klidný režim, obnovit, odhlásit"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button></div>
     ${S.menu ? `<div class="pvmenu">${tools.map(([k, l], i) => `<button type="button" class="${i === 0 ? 'btn solid' : 'btn ghost'}" data-a="${k}">${l}</button>`).join('')}</div>` : ''}
     <nav class="pv" aria-label="Pohledy" style="--c:${cur[2]}">
@@ -249,7 +270,7 @@ let lastTab = null;
 function render() {
   const app = $('#app');
   if (!S.user) {
-    app.innerHTML = `<div class="wrap"><section class="login card"><img class="logo big" src="img/logo-96.webp?v=8.34" alt="Logo Portmonky" width="96" height="96">
+    app.innerHTML = `<div class="wrap"><section class="login card"><img class="logo big" src="img/logo-96.webp?v=8.35" alt="Logo Portmonky" width="96" height="96">
       <h1 class="wm">Portmonka</h1><p>Zvědavý účetní skřítek. Přihlas se přes Google, data se ukládají do tvého zabezpečeného prostoru ve Firestore.</p>
       <div class="btns" style="justify-content:center;margin-top:18px"><button type="button" class="btn solid" data-a="login">Přihlásit přes Google</button>
       <a class="btn ghost" href="?demo=1" style="text-decoration:none;display:inline-flex;align-items:center">Prohlédnout s ukázkovými daty</a></div></section></div>`;
@@ -322,12 +343,12 @@ function viewTed(I) {
         <div class="btns"><button type="button" class="btn ghost" data-a="guide">Skřítku, ukaž, co je důležité</button></div>
       </div></div></section>
   </div>
+  ${runway(I, T)}
   <div class="grid g4 m6">${metrics.map(m => `<div class="card metric${m.a ? ' click' : ''}"${m.fx ? ` data-fx="${m.fx}"` : ''}${m.a ? ` data-a="tab" data-t="${m.a}" role="button" tabindex="0"` : ''}><div class="k">${m.k}</div><div class="v" style="color:${m.c}"${m.n != null ? ` data-roll="m-${esc(m.k)}" data-v="${m.n}"` : ''}>${m.v}</div><span>${m.sub}</span></div>`).join('')}</div>
   ${gl.length ? `<section class="card"><div class="k">Na cestě · vyfakturováno, čeká na platbu</div>
     ${gl.map(g => `<div class="row"><div class="l"><b>${g.no ? 'Faktura ' + esc(g.no) : esc(SRC(g.xs[0].source).name + ' · ' + g.xs[0].title)}</b><span>${g.xs.length > 1 || g.no ? g.xs.map(x => esc(x.title)).join(', ') + ' · ' : esc(g.xs[0].label) + ' · '}vyfakturováno ${C.fmtDateShort(g.at)} (${C.diffDays(g.at, T)} dní${C.diffDays(g.at, T) > C.FORECAST_RULE.payAfterInvoice ? ' · <b style="color:var(--coral);display:inline">po termínu platby</b>' : ''})</span></div>
       <span class="mono">${K(g.sum)}</span><button type="button" class="btn" data-a="pay-group" data-k="${esc(g.k)}">Přišlo na účet</button></div>`).join('')}</section>` : ''}
   ${(() => { const pts = I.filter(i => i.st === 'WAITING' && !C.isBlocked(i) && i.claimDate).map(i => ({ d: C.diffDays(T, i.claimDate), a: i.amountMinor, c: SRC(i.source).color, n: i.title })).filter(p => p.d > 0 && p.d <= 120).sort((x, y) => x.d - y.d); return pts.length ? `<section class="card"><div class="k">Cesta časem · co dozraje (jen nároky s datem)</div><div class="meta" style="margin:4px 0 10px">Táhni prstem po scéně nebo jezdcem. Podmíněné a odhadované peníze tu nejsou.</div>${TS.timeHtml({ points: pts })}</section>` : ''; })()}
-  ${timeline(I, T)}
   ${viewOffers(S.offers)}
   <section class="card"><div class="k">Výhled nároků · další měsíce</div>
     <div class="outl">${C.outlook(I, T).map(o => `<div><span class="meta">${o.label}</span><b>${K(o.total)}</b><span class="meta">${o.count} ${plural(o.count, 'splátka', 'splátky', 'splátek')}</span>${o.expect ? `<span class="meta" style="color:var(--vio2)">+ 👻 ${K(o.expect)} · ${o.expectCount} ${plural(o.expectCount, 'servis', 'servisy', 'servisů')} v plánu</span>` : ''}</div>`).join('')}</div>
@@ -356,25 +377,42 @@ function viewOffers(o) {
     ${ps.map(p => `<div class="row"><div class="l"><b>${SI('Domoveo.cz', 20)}${esc(p.klient)}${p.obec ? ', ' + esc(p.obec) : ''}</b><span>nabídka ${K(p.zakladKc * 100)} bez DPH${p.schuzka ? ' · schůzka ' + C.fmtDateShort(p.schuzka) : ''} · čeká na odsouhlasení</span></div><span class="mono">${K(p.provizeMinor)}</span></div>`).join('')}
     <div class="meta" style="margin-top:10px">Chiméra: ${o.sazbaPct || 17} % ze základu bez DPH (DPH ${o.dphPct || 12} % je odhad). Nepočítá se do nároků ani součtů. Aktualizace každý večer z Domovea.</div></section>`;
 }
-function timeline(I, T) {
-  const t0 = C.addDays(T, -60), t1 = C.addDays(T, 300), span = C.diffDays(t0, t1);
-  const pos = d => Math.max(0, Math.min(100, C.diffDays(t0, d) / span * 100));
-  const ticks = []; for (let k = 0; k < 13; k++) { const s = C.addMonths(C.startOfMonth(t0), k); if (s >= t0 && s <= t1) ticks.push(`<div class="tick" style="left:calc(92px + (100% - 92px) * ${pos(s) / 100})"><span>${C.monShort(s)}</span></div>`); }
-  const shown = C.SOURCE_ORDER.filter((s, k) => k < 4 || I.some(i => i.source === s && i.st !== 'LOST' && [i.paidAt, i.invoicedAt, i.claimDate].some(d => C.isIso(d) && d >= t0 && d <= t1)));
-  const lanes = shown.map((s, li) => {
-    const pts = I.filter(i => i.source === s && i.st !== 'LOST').map(i => {
-      const d = i.st === 'PAID' ? i.paidAt : i.st === 'INVOICED' ? i.invoicedAt : i.st === 'READY' ? T : i.claimDate;
-      if (!C.isIso(d) || d < t0 || d > t1) return '';
-      const sz = Math.round(10 + Math.sqrt(i.amountMinor / 100) / 8);
-      return `<button type="button" class="pt ${i.st}" style="left:${pos(d)}%;width:${sz}px;height:${sz}px;color:${SRC(s).color}" data-a="open" data-c="${i.caseId}" aria-label="${esc(i.title + ' ' + i.label + ' ' + K(i.amountMinor) + ', ' + C.ST_LABEL[i.st])}"></button>`;
-    }).join('');
-    return `<div class="lane" style="top:${8 + li * 52}px"><span class="nm" style="color:${SRC(s).color}">${SRC(s).name}</span><span class="spark" style="background:${SRC(s).color};box-shadow:0 0 10px ${SRC(s).color};animation-delay:${li * 1.3}s"></span>${pts}</div>`;
-  }).join('');
-  return `<section class="card">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><div><div class="k">Živá časová osa</div><div style="font-weight:700;margin-top:2px">Kam peníze putují · 2 měsíce zpět, 10 dopředu</div></div>
-      <div class="legend"><span><i style="background:var(--mu)"></i>proplaceno</span><span><i style="background:var(--mint);border-color:var(--mint)"></i>lze fakturovat</span><span><i style="box-shadow:inset 0 0 0 3px var(--mu)"></i>vyfakturováno</span><span><i style="border-style:dashed"></i>čeká</span></div></div>
-    <div class="tlwrap"><div class="tl" style="height:${38 + shown.length * 52}px">${ticks}${lanes}<div class="today" style="left:calc(92px + (100% - 92px) * ${pos(T) / 100})"><b>DNES</b></div></div></div>
-    <div class="meta">Ťukni na bod: otevře se případ. Splátky bez data (čekají na podmínku) najdeš v Případech.</div>
+// TEĎ-2 Ranní dráha (Myrda 11. 12. 2026): každý zdroj má kolej, peníze jedou k bráně DNES. Měřítko 0–7–30–90 dní.
+const RW_X = d => d <= 0 ? 0 : d <= 7 ? d / 7 * 30 : d <= 30 ? 30 + (d - 7) / 23 * 30 : Math.min(100, 60 + (d - 30) / 60 * 40);
+function runway(I, T) {
+  const lanes = [];
+  for (const s of C.SOURCE_ORDER) {
+    const chips = [];
+    for (const i of I.filter(x => x.source === s)) {
+      let d = null, kind = '';
+      if (i.st === 'READY') { d = 0; kind = 'ready'; }
+      else if (i.st === 'INVOICED') { const p = C.expectedPayDate(i, T); d = Math.max(0, C.diffDays(T, p || T)); kind = 'way'; }
+      else if (i.st === 'WAITING' && !C.isBlocked(i) && i.claimDate) { d = C.diffDays(T, i.claimDate); kind = 'wait'; }
+      else if (i.st === 'WAITING' && C.expectedClaim(i)) { d = C.diffDays(T, C.expectedClaim(i)); kind = 'est'; }
+      if (d == null || d > 90) continue;
+      chips.push({ d: Math.max(0, d), kind, a: i.amountMinor, n: 1, i });
+    }
+    if (!chips.length) continue;
+    // sloučit drobné splátky téhož dne a druhu (Domoveo podklad = mnoho zakázek jednoho dne)
+    const m = new Map(); for (const c of chips) { const k = c.d + c.kind; const o = m.get(k); if (o) { o.a += c.a; o.n++; } else m.set(k, { ...c }); }
+    const xs = [...m.values()].sort((a, b) => a.d - b.d || b.a - a.a);
+    const rows = []; const W = c => Math.min(15, 7 + Math.sqrt(c.a / 100) / 18); // šířka v % kolejí
+    for (const c of xs) { c.x = c.kind === 'ready' ? 0 : RW_X(c.d); c.w = W(c); let r = rows.findIndex(end => end <= c.x); if (r < 0) { r = rows.length; rows.push(0); } rows[r] = c.x + c.w + 1; c.r = r; }
+    lanes.push({ s, xs, rows: Math.min(3, rows.length) });
+  }
+  const readyI = I.filter(i => i.st === 'READY'), readySum = C.sumMinor(readyI);
+  if (!lanes.length) return `<section class="card"><div class="k">Ranní dráha</div><div class="empty">${ELF('klid', 96)}<div>Na dráze teď nic nejede. Dalších 90 dní je klid.</div></div></section>`;
+  const chip = (c, li, k) => { const i = c.i, lbl = c.n > 1 ? `${c.n} ${plural(c.n, 'splátka', 'splátky', 'splátek')}` : i.title;
+    const tip = `${SRC(i.source).name} · ${lbl} · ${K(c.a)} · ${c.kind === 'ready' ? 'lze fakturovat' : c.kind === 'way' ? 'na cestě, platba ≈ ' + C.fmtDateShort(C.addDays(T, c.d)) : c.kind === 'est' ? 'odhad: servis v plánu, nárok ≈ ' + C.fmtDateShort(C.addDays(T, c.d)) : 'nárok ' + C.fmtDateShort(C.addDays(T, c.d))}`;
+    return `<button type="button" class="rwc ${c.kind}" style="left:calc(var(--g) + (100% - var(--g)) * ${(c.x / 100).toFixed(4)});width:max(54px,calc((100% - var(--g)) * ${(c.w / 100).toFixed(4)}));top:${8 + Math.min(c.r, 2) * 34}px;--c:${SRC(i.source).color};animation-delay:${(li * 0.12 + k * 0.05).toFixed(2)}s" data-a="open" data-c="${i.caseId}" title="${esc(tip)}" aria-label="${esc(tip)}">${c.kind === 'est' ? '≈ ' : ''}${Math.round(c.a / 100).toLocaleString('cs-CZ')}${c.n > 1 ? ` <small>×${c.n}</small>` : ''}</button>`; };
+  return `<section class="card rway">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><div><div class="k">Ranní dráha</div><div style="font-weight:700;margin-top:2px">Peníze jedou k bráně DNES · dalších 90 dní</div></div>
+      <div class="legend"><span><i style="background:var(--mint)"></i>lze fakturovat</span><span><i style="box-shadow:inset 0 0 0 3px var(--gold)"></i>na cestě</span><span><i style="background:var(--mu)"></i>nárok s datem</span><span><i style="border-style:dashed"></i>≈ odhad</span></div></div>
+    <div class="rwwrap"><div class="rwy">
+      <div class="rwz"><span style="left:0">DNES</span><span style="left:calc(var(--g) + (100% - var(--g)) * .30)">7 DNÍ</span><span style="left:calc(var(--g) + (100% - var(--g)) * .60)">30 DNÍ</span><span style="left:calc(100% - 46px)">90 DNÍ</span></div>
+      <div class="rwgate"><b>${K(readySum)}</b><span>${readyI.length ? 'ťukni na dílek' : 'brána je prázdná'}</span></div>
+      ${lanes.map((L, li) => `<div class="rwl" style="height:${18 + L.rows * 34}px;--c:${SRC(L.s).color}"><span class="rwn">${SI(L.s, 16)}<span>${esc(SRC(L.s).name)}</span></span>${L.xs.map((c, k) => chip(c, li, k)).join('')}</div>`).join('')}
+    </div></div>
     <div style="margin-top:14px"><span class="flag">ODHAD · NE GARANCE</span> <span class="meta">Kolik by mělo přijít na účet (pravidlo: fakturace do 3 dnů od nároku, platba do 3 dnů po faktuře)</span></div>
     <div class="pred">${[7, 30, 90].map(n => `<div><span>do ${n} dní</span><b>${K(C.forecast(I, T, n))}</b></div>`).join('')}</div>
   </section>`;
@@ -500,12 +538,23 @@ function seedCard(x) {
     <span class="cfoot"><span class="lead" style="color:var(--lime)">🌱 klíčí</span><span class="mono">${K(x.amountMinor)}</span></span>
     <span class="nx">${esc(x.source === 'Pro-Factor' ? (x.note ? x.note + ' · ' : '') + 'čeká na uzavření města' : 'čeká na instalaci')}</span></button>`;
 }
+// PŘÍPADY-1 (Myrda 11. 12. 2026): cesta o čtyřech zastávkách; svítí ta, kde zakázka (její rozpracovaná část) je.
+const PATH_FIRST = { 'Domoveo.cz': 'podpis', GOORN: 'montáž', 'Pro-Factor': 'město', Grafika: 'zakázka' };
+function casePath(c, xs, T) {
+  const act = xs.find(i => i.st !== 'PAID' && i.st !== 'LOST') || null, lost = !act && xs.some(i => i.st === 'LOST') && !xs.some(i => i.st === 'PAID');
+  const i = act || xs[xs.length - 1] || {};
+  const stage = !act ? (lost ? 1 : 4) : i.st === 'INVOICED' ? 3 : i.st === 'READY' ? 2 : c.source === 'Domoveo.cz' && !C.isBlocked(i) ? 2 : 1;
+  const names = [PATH_FIRST[c.source] || 'vznik', c.source === 'Domoveo.cz' && c.kind !== 'bonus' ? 'servis' : 'nárok', 'faktura', 'platba'];
+  const part = xs.length > 1 && act ? `<span class="cpart">${esc(act.label)} · ${xs.indexOf(act) + 1}/${xs.length}</span>` : '';
+  return `<span class="cpath${lost ? ' lost' : ''}${stage === 4 ? ' done' : ''}" aria-label="Cesta: ${names.map((n, k) => n + (k < stage ? ' hotovo' : k === stage ? ' teď' : '')).join(', ')}">${part}
+    ${names.map((n, k) => `<span class="cst${k < stage ? ' ok' : ''}${k === stage ? ' now' : ''}${lost && k === 1 ? ' x' : ''}"><i></i><em>${n}</em></span>`).join('')}</span>`;
+}
 function caseCard(c, T) {
   const xs = (c.installments || []).map(i => ({ ...i, st: C.status(i, T) })), sts = xs.map(i => i.st), tot = C.sumMinor(xs) || 1, col = SRC(c.source).color;
   return `<button type="button" class="case${S.open === c.id ? ' on' : ''}${C.integrity(c) ? '' : ' bad'}" style="--sc:${col}" data-a="pick" data-c="${c.id}">
     <span class="src" style="color:${col}">${SI(c.source, 16)}<span>${SRC(c.source).name}${c.kind === 'bonus' ? ' · bonus' : ''}</span><span class="cd">${C.fmtDateShort(c.triggerDate)}</span></span>
     <span class="t">${esc(c.title)}</span>
-    <span class="sbar" aria-label="Stav splátek">${xs.map(i => `<i style="flex:${Math.max(1, i.amountMinor / tot * 100)};background:${C.ST_COLOR[i.st]}" title="${esc(i.label)}: ${C.ST_LABEL[i.st]}"></i>`).join('')}</span>
+    ${casePath(c, xs, T)}
     <span class="cfoot"><span class="lead" style="color:${C.ST_COLOR[sts.includes('READY') ? 'READY' : sts.includes('INVOICED') ? 'INVOICED' : sts.length && sts.every(x => x === 'PAID') ? 'PAID' : sts.length && sts.every(x => x === 'LOST' || x === 'PAID') ? 'LOST' : 'WAITING']}">${caseLead(sts)}</span><span class="mono">${K(C.sumMinor(xs))}</span></span>
     <span class="nx">${esc(caseNext(c, xs, T))}</span></button>`;
 }
@@ -582,31 +631,45 @@ function detail(c, T) {
 }
 
 /* ---------------- SOUHRN ---------------- */
+// SOUHRN-1 (Myrda 11. 12. 2026): planeta = vše evidované, Saturnův prstenec = stavy, měsíce = zdroje. Ťuk na měsíc přepne prstenec na ten zdroj.
+function souhrnPlanet(I, T, src, t) {
+  const sel = S.souhrnSrc && src.some(x => x.source === S.souhrnSrc) ? S.souhrnSrc : null;
+  const tt = sel ? src.find(x => x.source === sel) : t, tot = Math.max(1, tt.total);
+  const cx = 300, cy = 178, RX = 172, RY = 44, ROT = -12, ST = ['PAID', 'INVOICED', 'READY', 'WAITING', 'LOST'];
+  const segs = []; let a0 = -0.55; for (const k of ST) { const v = tt[k] || 0; if (!v) continue; const a1 = a0 + 2 * Math.PI * Math.max(v / tot, 0.022); segs.push([k, a0, a1]); a0 = a1; }
+  const sc = 2 * Math.PI / Math.max(a0 + 0.55, 2 * Math.PI); // přeškálovat, když minimální šířky přetečou kruh
+  const ring = front => segs.map(([k, s0, s1]) => { s0 = -0.55 + (s0 + 0.55) * sc; s1 = -0.55 + (s1 + 0.55) * sc; let d = '', out = '';
+    for (let j = 0; j <= 40; j++) { const a = s0 + (s1 - s0) * j / 40, on = (Math.sin(a) > 0) === front, pt = (cx + RX * Math.cos(a)).toFixed(1) + ' ' + (cy + RY * Math.sin(a)).toFixed(1);
+      if (on) d += (d ? ' L' : 'M') + pt; else if (d) { out += `<path class="sring-${k}" d="${d}"/>`; d = ''; } }
+    return out + (d ? `<path class="sring-${k}" d="${d}"/>` : ''); }).join('');
+  const n = src.length, moons = src.map((x, k) => {
+    const top = k % 2 === 0, j = Math.floor(k / 2), m = Math.ceil(n / 2), fr = m > 1 ? j / (m - 1) : 0.5, ang = top ? -Math.PI * (0.78 - fr * 0.56) : Math.PI * (0.22 + fr * 0.56), ox = cx + 258 * Math.cos(ang), oy = cy + (top ? 128 : 112) * Math.sin(ang) + (top ? 0 : 24);
+    const r = Math.max(11, Math.min(34, 9 + Math.sqrt(x.total / 100) / 30)), col = SRC(x.source).color, on = sel === x.source;
+    return `<g class="smoon${on ? ' on' : ''}${sel && !on ? ' dim' : ''}" style="--c:${col};animation-delay:${(-k * 0.9).toFixed(1)}s" data-a="souhrn-src" data-s="${esc(x.source)}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(SRC(x.source).name + ' ' + K(x.total))}">
+      <circle cx="${ox.toFixed(0)}" cy="${oy.toFixed(0)}" r="${r + 14}" fill="transparent"/><circle class="mb" cx="${ox.toFixed(0)}" cy="${oy.toFixed(0)}" r="${r.toFixed(0)}" fill="${col}"/>
+      <text x="${ox.toFixed(0)}" y="${(top ? oy - r - 22 : oy + r + 15).toFixed(0)}" class="ml">${esc(SRC(x.source).name.toUpperCase())}</text><text x="${ox.toFixed(0)}" y="${(top ? oy - r - 8 : oy + r + 29).toFixed(0)}" class="mv">${esc(K(x.total))}</text></g>`; }).join('');
+  return `<svg class="splanet" viewBox="0 -20 600 450" role="img" aria-label="Planeta se stavy ${sel ? 'zdroje ' + esc(SRC(sel).name) : 'všech zdrojů'}">
+    <defs><radialGradient id="spg" cx="35%" cy="30%"><stop offset="0" stop-color="#c7d0ff"/><stop offset=".5" stop-color="${sel ? SRC(sel).color : '#6d5bd0'}"/><stop offset="1" stop-color="#1d1650"/></radialGradient></defs>
+    <ellipse class="sorb" cx="${cx}" cy="${cy}" rx="262" ry="96" transform="rotate(${ROT} ${cx} ${cy})"/>
+    <g class="sprg" transform="rotate(${ROT} ${cx} ${cy})">${ring(false)}</g>
+    <circle class="sglobe" cx="${cx}" cy="${cy}" r="88" fill="url(#spg)"/>
+    <g class="sprg" transform="rotate(${ROT} ${cx} ${cy})">${ring(true)}</g>
+    ${moons}
+    <text x="${cx}" y="350" class="slab">${sel ? esc(SRC(sel).name.toUpperCase()) + ' · CELKEM' : 'CELKEM EVIDOVÁNO'}</text>
+    <text x="${cx}" y="384" class="stot">${esc(K(tt.total))}</text>
+    <text x="${cx}" y="408" class="ssub">${sel ? 'ťukni znovu na měsíc a uvidíš všechno' : S.cases.length + ' ' + plural(S.cases.length, 'případ', 'případy', 'případů') + ' · ' + I.length + ' ' + plural(I.length, 'splátka', 'splátky', 'splátek') + ' · ťukni na měsíc'}</text>
+  </svg>
+  <div class="slegend">${ST.filter(k => tt[k]).map(k => `<span><i class="sring-${k}"></i>${C.ST_LABEL[k]}</span>`).join('')}</div>`;
+}
 function viewSouhrn(I) {
   const T = today(), t = C.totals(I, T), all = Math.max(1, t.total);
   const parts = [['PAID', 'Proplaceno', 'skutečně na účtu'], ['INVOICED', 'Na cestě', 'vyfakturováno, čeká na platbu'], ['READY', 'K akci', 'lze fakturovat hned'], ['WAITING', 'Čeká', 'budoucí nároky a podmínky'], ['LOST', 'Propadlo', 'nepočítá se do „zbývá“']];
   let acc = 0; const stops = parts.map(p => { const a = acc; acc += t[p[0]] / all * 360; return `${C.ST_COLOR[p[0]]} ${a}deg ${acc}deg`; }).join(',');
   const src = C.bySource(I, T).filter((s, k) => k < 4 || s.total > 0);
-  // vnější prstenec = zdroje v barvách planet (Myrda 26. 10. 2026)
-  let acc2 = 0; const srcStops = src.filter(s => s.total > 0).map(s => { const a = acc2; acc2 += s.total / all * 360; return `${SRC(s.source).color} ${a}deg ${acc2}deg`; }).join(',') || '#2a2550 0deg 360deg';
-  // planety: stejná doba oběhu a rovnoměrné rozestupy = nikdy se nesrazí; popisek po oblouku kolem planety, vždy svisle
-  const PER = 90, n = src.length;
-  const planets = src.map((s, pi) => {
-    const sz = Math.round(14 + Math.sqrt(s.total / 100) / 9), name = SRC(s.source).name, col = SRC(s.source).color;
-    const ar = Math.max(sz / 2 + 6, name.length * 6.4 / (Math.PI * 0.85)), W = Math.ceil(2 * (ar + 14)), c = W / 2, inset = [0, 8, 3, 11, 5, 9][pi] ?? 6;
-    const delay = -(PER * pi / n).toFixed(2), pid = 'pl' + pi;
-    return `<div class="orbit" style="inset:${inset}%;border-color:transparent;animation:spin ${PER}s linear infinite;animation-delay:${delay}s"><div class="planet" style="width:${W}px;height:${W}px"><svg class="pls" viewBox="0 0 ${W} ${W}" width="${W}" height="${W}" style="animation:spinr ${PER}s linear infinite;animation-delay:${delay}s" role="img" aria-label="${esc(name)} ${K(s.total)}"><defs><path id="${pid}" d="M ${c - ar} ${c} A ${ar} ${ar} 0 0 1 ${c + ar} ${c}"/></defs><circle cx="${c}" cy="${c}" r="${sz / 2}" fill="${col}" style="filter:drop-shadow(0 0 9px ${col})"/><text class="plt"><textPath href="#${pid}" startOffset="50%" text-anchor="middle">${esc(name)}</textPath></text></svg></div></div>`;
-  }).join('');
   return `<div class="grid g2" style="align-items:center">
-  <section class="card"><div class="k">Stav vesmíru</div>
-    <div class="uni" style="margin-top:10px"><div class="orbit" style="inset:4%"></div><div class="orbit" style="inset:12%"></div>${planets}
-      <div class="donut" style="background:conic-gradient(${srcStops});-webkit-mask:radial-gradient(circle,transparent 50%,#000 51%);mask:radial-gradient(circle,transparent 50%,#000 51%)"></div>
-      <div class="donut st" style="background:conic-gradient(${stops});-webkit-mask:radial-gradient(circle,transparent 66%,#000 67%);mask:radial-gradient(circle,transparent 66%,#000 67%)"></div>
-      <div class="hole"><span>celkem evidováno</span><b>${K(t.total)}</b><span>${S.cases.length} ${plural(S.cases.length, 'případ', 'případy', 'případů')} · ${I.length} ${plural(I.length, 'splátka', 'splátky', 'splátek')}</span></div></div>
-    <div class="meta" style="text-align:center;margin-top:8px">Široký prstenec = podíl zdrojů · tenký vnitřní = stav (proplaceno, na cestě, k akci, čeká)</div>
-  </section>
+  <section class="card supl"><div class="k">Stav vesmíru</div>${souhrnPlanet(I, T, src, t)}</section>
   <section class="card"><div class="k">Z čeho se vesmír skládá</div>
-    ${parts.map(p => `<div class="row"><div class="l"><b><span class="chip" style="color:${C.ST_COLOR[p[0]]};padding:0">●</span> ${p[1]}</b><span>${p[2]}</span></div><span class="mono">${K(t[p[0]])}</span></div>`).join('')}
+    ${parts.map(p => `<div class="row"><div class="l"><b><span class="chip" style="padding:0;color:var(--sr-${({ PAID: 'p', WAITING: 'w', READY: 'r', INVOICED: 'i', LOST: 'l' })[p[0]]})">●</span> ${p[1]}</b><span>${p[2]}</span></div><span class="mono">${K(t[p[0]])}</span></div>`).join('')}
     <div class="row"><div class="l"><b>Zbývá</b><span>celkem − proplaceno − propadlo</span></div><span class="mono" style="color:var(--mint)">${K(t.remaining)}</span></div>
     <div class="k" style="margin-top:18px">Podle zdroje</div>
     <div class="share">${src.map(s => `<i style="width:${s.total / all * 100}%;background:${SRC(s.source).color}"></i>`).join('')}</div>
@@ -717,6 +780,55 @@ function urRow(x) {
   return `<div class="urrow${x.st === 'lost' ? ' lost' : ''}"${x.caseId ? ` data-a="open" data-c="${x.caseId}" style="cursor:pointer"` : ''}><span class="ust" style="background:${s.color}"></span><div style="min-width:0"><b>${esc(x.title || s.name)}</b><span class="meta">${SI(x.source, 16)}${esc(s.name)}${x.note ? ' · ' + esc(x.note) : ''}</span>
     <span class="upill ${x.st}">${ic} ${lb}${x.st === 'cond' ? ' – ' + (U.WAIT_TXT[x.source] || 'čeká') : x.st === 'done' ? ' – fakturováno' : ' – storno'}</span>${x.approx ? '<span class="upill ap" title="Přesný den obchodu neznáme – podle uzavření města, instalace nebo prvního načtení">≈ den odhadem</span>' : ''}</div><span class="mono">${K(x.amountMinor)}</span></div>`;
 }
+// ÚRODA-1 Záhony + ÚRODA-2 Sklenice dnů (Myrda 11. 12. 2026). Rostlinka/semínko = jeden obchod; výška/velikost podle provize.
+function urBeds(xs) {
+  const srcs = U.UR_SOURCES.filter(s => xs.some(x => x.source === s) || ['Pro-Factor', 'GOORN', 'Domoveo.cz'].includes(s));
+  const W = 720, BH = 78, L = 128, max = Math.max(100000, ...xs.map(x => x.amountMinor));
+  let h = '';
+  srcs.forEach((s, bi) => {
+    const y = 30 + bi * BH + 52, col = SRC(s).color, ps = xs.filter(x => x.source === s).sort((a, b) => a.date.localeCompare(b.date)), sum = ps.filter(x => x.st !== 'lost').reduce((a, x) => a + x.amountMinor, 0);
+    h += `<text x="0" y="${y - 22}" class="ubn" fill="${col}">${esc(SRC(s).name.toUpperCase())}</text><text x="0" y="${y - 6}" class="ubv">${esc(K(sum))}</text>`;
+    h += `<path d="M${L} ${y + 6} H${W - 6}" class="ubsoil"/><path d="M${L} ${y + 2} H${W - 6}" class="ubfur"/>`;
+    if (!ps.length) { h += `<path d="M${L + 22} ${y} q5 -14 -6 -18" class="ubdry"/><text x="${L + 40}" y="${y - 4}" class="ubnone">zatím nic</text>`; return; }
+    const n = ps.length, sp = Math.min(54, (W - L - 30) / n), shown = ps;
+    shown.forEach((x, k) => {
+      const px = L + 20 + k * sp, hh = 12 + Math.sqrt(x.amountMinor / max) * 34, top = y - 4 - hh, click = x.caseId ? `data-a="open" data-c="${x.caseId}"` : `data-a="ur-day" data-d="${x.date}"`;
+      const tip = `${x.title || SRC(s).name} · ${K(x.amountMinor)} · ${x.st === 'done' ? 'sklizeno' : x.st === 'lost' ? 'uschlo' : 'klíčí'}`;
+      h += `<g class="upl ${x.st}" style="--c:${col};animation-delay:${(bi * 0.15 + k * 0.04).toFixed(2)}s;transform-origin:${px.toFixed(0)}px ${y}px" ${click} role="button" tabindex="0" aria-label="${esc(tip)}"><title>${esc(tip)}</title><rect x="${(px - 10).toFixed(0)}" y="${(top - 12).toFixed(0)}" width="20" height="${(hh + 18).toFixed(0)}" fill="transparent"/>`;
+      if (x.st === 'lost') h += `<path d="M${px.toFixed(0)} ${y} q4 ${(-hh * .5).toFixed(0)} -8 ${(-hh * .55).toFixed(0)}" class="ubdry"/><circle cx="${(px - 8).toFixed(0)}" cy="${(y - hh * .55).toFixed(0)}" r="3" fill="#8a6d4f"/>`;
+      else {
+        h += `<path d="M${px.toFixed(0)} ${y} V${top.toFixed(0)}" class="ustem"/><path d="M${px.toFixed(0)} ${(y - hh * .4).toFixed(0)} q-11 -5 -13 -14 q11 2 13 14" class="ulf1"/><path d="M${px.toFixed(0)} ${(y - hh * .6).toFixed(0)} q11 -7 13 -16 q-12 3 -13 16" class="ulf2"/>`;
+        h += x.st === 'done' ? `<circle cx="${px.toFixed(0)}" cy="${(top - 3).toFixed(0)}" r="8" class="ufl"/><circle cx="${px.toFixed(0)}" cy="${(top - 3).toFixed(0)}" r="3.5" class="ufc"/>` : `<circle cx="${px.toFixed(0)}" cy="${(top - 2).toFixed(0)}" r="4.5" fill="${col}"/>`;
+      }
+      h += '</g>';
+    });
+  });
+  const H = 30 + srcs.length * BH + 10;
+  return `<section class="card ubeds"><div class="k">Záhony · každá rostlinka je jeden obchod</div>
+    <svg class="ubsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Záhony zdrojů s obchody">${h}</svg>
+    <div class="ukey"><span><i class="ukb"></i><b>klíčí</b></span><span><i class="ukf"></i><b>sklizeno</b> – fakturováno</span><span><i class="ukd"></i><b>uschlo</b> – storno, propadlo</span></div></section>`;
+}
+function urJars(cols, view) {
+  const n = cols.length, W = 720, H = 210, gap = n > 14 ? 4 : 18, jw = (W - gap * (n - 1)) / n, jh = 140, y0 = 30;
+  const max = Math.max(1, ...cols.map(c => c.xs.length ? c.xs.reduce((a, x) => a + x.amountMinor, 0) : 0));
+  let h = '';
+  cols.forEach((c, i) => {
+    const x0 = i * (jw + gap), lab = c.day ? (view === 'week' ? DNS[i] : String(Number(c.day.slice(8)))) : c.label;
+    const click = c.day && !c.future ? `data-a="ur-day" data-d="${c.day}" role="button" tabindex="0"` : '';
+    h += `<g class="ujar${c.future ? ' fut' : ''}${click ? ' click' : ''}" ${click}><title>${esc(c.day ? C.fmtDate(c.day) : lab)}: ${esc(K(c.sum.live))}</title>`;
+    h += `<path d="M${x0.toFixed(1)} ${y0} v${jh - 12} q0 12 12 12 h${(jw - 24).toFixed(1)} q12 0 12 -12 v-${jh - 12}" class="ujb"/><rect x="${(x0 - 2).toFixed(1)}" y="${y0 - 8}" width="${(jw + 4).toFixed(1)}" height="8" rx="4" class="ujl"/>`;
+    // semínka od dna, po řádcích
+    const seeds = c.xs.slice().sort((a, b) => b.amountMinor - a.amountMinor);
+    let rad = sd => Math.max(2.2, Math.min(jw / 2 - 3, (n > 14 ? 2 : 4) + Math.sqrt(sd.amountMinor / 100) / (n > 14 ? 9 : 4.5)));
+    const place = sc => { const out = []; let cx = x0 + 4, cy = y0 + jh - 4, rowH = 0; for (const sd of seeds) { const r = rad(sd) * sc; if (cx + 2 * r > x0 + jw - 3) { cx = x0 + 4; cy -= rowH + 1; rowH = 0; } out.push([cx + r, cy - r, r, sd]); cx += 2 * r + 1; rowH = Math.max(rowH, 2 * r); } return { out, top: cy - rowH }; };
+    let sc = 1, pl = place(sc); while (pl.top < y0 + 6 && sc > 0.3) { sc *= 0.85; pl = place(sc); }
+    pl.out.forEach(([cx, cy, r, sd], k) => { h += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" class="usd ${sd.st}" style="--c:${SRC(sd.source).color};animation-delay:${(i * 0.06 + k * 0.03).toFixed(2)}s"/>`; });
+    if (c.sum.live && n <= 14) h += `<text x="${(x0 + jw / 2).toFixed(1)}" y="${y0 - 14}" class="ujv">${esc(kShort(c.sum.live))}</text>`;
+    if (n <= 14 || Number(lab) % 5 === 1) h += `<text x="${(x0 + jw / 2).toFixed(1)}" y="${y0 + jh + 20}" class="ujd${c.day === today() ? ' now' : ''}">${esc(lab)}</text>`;
+    h += '</g>';
+  });
+  return `<svg class="urchart ujars" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sklenice dnů se semínky obchodů">${h}</svg>`;
+}
 function viewUroda() {
   const T = today(), all = urSeeds(), v = S.urView;
   if (!S.urAnchor) S.urAnchor = T;
@@ -752,7 +864,8 @@ function viewUroda() {
   return `<div class="grid"><section class="card urhead"><div class="urtop"><div><div class="k">Úroda · co nám práce přinese podle dne obchodu</div><h2 class="disp urh">${UR_VIEWS.find(x => x[0] === v)[1]}</h2></div>${seg}</div>
     <div class="unav"><button type="button" class="ibtn" data-a="ur-shift" data-d="-1" aria-label="Předchozí" ${prevDis ? 'disabled' : ''}>‹</button><span class="mono">${urLabel(v, r)}</span><button type="button" class="ibtn" data-a="ur-shift" data-d="1" aria-label="Další" ${nextDis ? 'disabled' : ''}>›</button></div>
     <div class="ubig"><span class="disp">${K(sm.live)}</span><span class="meta">zaseto · ${sm.count} ${plural(sm.count, 'obchod', 'obchody', 'obchodů')}</span>${d != null ? `<span class="ucmp${d < 0 ? ' down' : ''}">${d >= 0 ? '+' : ''}${d} % proti: ${cmpTxt}</span>` : ''}</div>${strip(sm)}</section>
-    <section class="card">${legend}${urChart(cols, v)}${v !== 'day' ? '<div class="meta">Ťukni na sloupec a otevřou se Semínka toho dne.</div>' : ''}</section>
+    ${urBeds(xs)}
+    <section class="card">${v === 'day' ? legend + urChart(cols, v) : `<div class="k">Sklenice dnů · každé semínko je jeden obchod</div>${urJars(cols, v)}<div class="meta">Ťukni na sklenici a otevřou se Semínka toho dne. Zlatě = sklizeno, barevně = klíčí, hnědě = uschlo.</div>`}</section>
     ${srcCards(sm)}
     <section class="card"><div class="elfline">${ELF(sm.live ? 'hura' : 'klid', 72)}<div>${elf}</div></div></section>
     <section class="card"><div class="k">Deník obchodů</div><div class="ufeed">${days.length ? days.slice(0, lim).map(dd => `<div class="uday"><div class="udh"><span>${DNL[dow(dd)]} ${C.fmtDateShort(dd)}</span><b class="mono">${K(byDay[dd].filter(x => x.st !== 'lost').reduce((a, x) => a + x.amountMinor, 0))}</b></div>${byDay[dd].map(urRow).join('')}</div>`).join('') + (days.length > lim ? `<div class="meta" style="text-align:center">… a další ${days.length - lim} ${plural(days.length - lim, 'den', 'dny', 'dní')} – ťukni na sloupec v grafu</div>` : '') : '<div class="empty">Žádné obchody v tomto období.</div>'}</div></section>
@@ -861,12 +974,52 @@ function dmGauge(pct, prev) {
     <g class="gn" style="--rot:${(Math.min(100, Math.max(0, pct)) * 1.8 - 90).toFixed(1)}deg"><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - R + 10}"/><circle cx="${cx}" cy="${cy}" r="7"/></g></svg>`;
 }
 // Přehled běžícího měsíce z Domovea (backend 1× za hodinu ve všední dny). Odpovídá tabulce, kterou chce Myrda vidět jako první.
+// DOMOVEO-1 Kokpit měsíce (Myrda 11. 12. 2026): úspěšnost v dnešním barevném kruhu + podklad jako jeden pruh + rytmus schůzek.
+function dmKokpit(m, T, mi, cur) {
+  const u = m.uspesnost, pv = m.predchozi && cur && +T.slice(8, 10) <= 11 ? m.predchozi : null, pd = pv || m, pmi = +pd.obdobi.slice(5, 7) - 1;
+  const d = +T.slice(8, 10), uzd = +pd.uzaverka.slice(8, 10), left = pv ? uzd - d : C.diffDays(T, pd.uzaverka);
+  const badge = pv && d > uzd ? 'podklad dnes ráno' : left === 0 ? 'uzávěrka dnes' : left > 0 ? `uzávěrka za ${left} ${plural(left, 'den', 'dny', 'dní')}` : 'po uzávěrce';
+  const parts = [['odservisováno', pd.odservisovanoMinor, 'var(--blue)'], ['servis v plánu', pd.planMinor, 'color-mix(in srgb,var(--blue) 55%,var(--s3))'], [`schůzky ${pd.schuzkyPocet} × ${m.schuzkySazba}`, pd.schuzkyMinor, 'var(--vio2)'], ['bez termínu', pd.bezTerminuMinor || 0, 'var(--s3)']];
+  const tot = Math.max(1, parts.reduce((a, p) => a + p[1], 0));
+  let ring = '';
+  if (u) {
+    const v = DM.verdict(u.pct), tt = DM.toTarget(u.objednavky, u.formulare), dl = u.minulyPct != null ? u.pct - u.minulyPct : null;
+    ring = `<div class="dkring v-${v.k}">${dmRing(u.pct, u.minulyPct, v.t)}<div class="gi"><b class="disp">${u.objednavky} z ${u.formulare}</b><span>nabídek je objednávka</span>
+      ${dl != null ? `<span class="dd ${dl > 0 ? 'up' : dl < 0 ? 'dn' : ''}">${dl > 0 ? '▲ +' : dl < 0 ? '▼ ' : '■ '}${dl} b. proti ${MON_L[(mi + 11) % 12]}</span>` : ''}
+      <span class="meta">${tt.need ? `do ${DM.TARGET_PCT} % chybí ${tt.need} ${plural(tt.need, 'objednávka', 'objednávky', 'objednávek')} v řadě` : `rezerva ${tt.spare} ${plural(tt.spare, 'nabídka', 'nabídky', 'nabídek')} nad ${DM.TARGET_PCT} %`}</span></div></div>`;
+  }
+  const dny = (S.schuzky && S.schuzky.dny) || {}, days = []; for (let k = 27; k >= 0; k--) { const dd = C.addDays(T, -k); if (dow(dd) < 5) days.push([dd, (dny[dd] || {}).h || 0]); }
+  const mx = Math.max(3, ...days.map(x => x[1]));
+  return `<section class="card dkok"><div class="k">Domoveo · kokpit · ${MON_N[mi]}</div>
+    <div class="dkgrid">${ring}
+      <div class="dkpod"><div class="meta">PODKLAD ${dmDm(pd.podklad)} · ${MON_N[pmi].toUpperCase()} <span class="dmbadge">${badge}</span></div>
+        <div class="dkv disp" data-roll="dk-pod" data-v="${Math.round(pd.pravdepodobneMinor / 100)}">${K(pd.pravdepodobneMinor)}</div>
+        <div class="dkbar">${parts.filter(p => p[1]).map(p => `<i style="width:${(p[1] / tot * 100).toFixed(1)}%;background:${p[2]}" title="${esc(p[0] + ' ' + K(p[1]))}"></i>`).join('')}</div>
+        <div class="dkleg">${parts.filter(p => p[1]).map(p => `<span><i style="background:${p[2]}"></i>${esc(p[0])} · ${K(p[1])}</span>`).join('')}</div>
+        <div class="dkspark" aria-label="Schůzky po dnech, poslední 4 týdny">${days.map(([dd, h]) => `<i style="height:${Math.max(3, h / mx * 100)}%;${h ? '' : 'background:var(--s3)'}" title="${C.fmtDateShort(dd)}: ${h}"></i>`).join('')}</div>
+        <div class="meta">schůzky po dnech · poslední 4 týdny</div></div></div></section>`;
+}
+// DOMOVEO-2 Trychtýř měsíce: doporučení → schůzky → nabídky → podpisy → servis → peníze.
+function dmFunnel(m, T, mi) {
+  const u = m.uspesnost || {}, r = m.doporuceni || {}, ym = m.obdobi;
+  const signed = S.cases.filter(c => c.source === 'Domoveo.cz' && c.kind !== 'bonus' && String(c.triggerDate).startsWith(ym));
+  const serv = signed.filter(c => (c.installments || []).some(i => i.conditionSatisfiedDate && !i.lostAt)).length;
+  const st = [['DOPORUČENÍ', r.zadano, '#93a5ff'], ['SCHŮZKY', m.schuzkyPocet, '#6ea8ff'], ['NABÍDKY', u.formulare, '#5eead4'], ['PODPISY', u.objednavky ?? signed.length, '#4ade9b'], ['SERVIS', serv, '#86efac']].filter(x => x[1] != null);
+  if (st.length < 3) return '';
+  const mx = Math.max(...st.map(x => x[1]), 1);
+  return `<section class="card dfun"><div class="k">Trychtýř · ${MON_N[mi]}</div>
+    <div class="dfw">${st.map((x, k) => { const w = 46 + 54 * x[1] / mx, pc = k && st[k - 1][1] ? Math.round(x[1] / st[k - 1][1] * 100) : null;
+      return `<div class="dfs" style="--w:${w.toFixed(1)}%;--c:${x[2]};animation-delay:${(k * 0.12).toFixed(2)}s"><b>${x[0]} · ${x[1]}${pc != null ? `<span> · ${pc} %</span>` : ''}</b></div>`; }).join('')}
+      <div class="dfend"><span class="disp">${K(m.pravdepodobneMinor)}</span><small>pravděpodobně v podkladu ${dmDm(m.podklad)}</small></div>
+      <div class="dfdrops" aria-hidden="true">${[0, 1, 2, 3, 4].map(k => `<i style="left:${38 + k * 6}%;animation-delay:${k * 0.5}s"></i>`).join('')}</div></div>
+    <div class="meta">Procento = kolik z předchozího schodu prošlo dál. Doporučení zadávají klienti, schůzky a nabídky jsou z Domovea.</div></section>`;
+}
 function dmMesicCard(T) {
   const m = S.mesic;
   if (!m) return `<section class="card"><div class="k">Domoveo · tento měsíc</div><div class="meta">Přehled měsíce zatím nedorazil z backendu (čte Domoveo jednou za hodinu ve všední dny).</div></section>`;
   const mi = +m.obdobi.slice(5, 7) - 1, cur = m.obdobi === T.slice(0, 7), zak = n => n + ' ' + plural(n, 'zakázka', 'zakázky', 'zakázek');
   const row = (l, sub, v, cls = '') => `<div class="dmr ${cls}"><span>${l}${sub ? `<small>${sub}</small>` : ''}</span><b class="mono">${K(v)}</b></div>`;
-  let h = '';
+  let h = dmKokpit(m, T, mi, cur) + dmFunnel(m, T, mi);
   const pv = m.predchozi;
   if (pv && cur) {
     const pmi = +pv.obdobi.slice(5, 7) - 1, d = +T.slice(8, 10), uzd = +pv.uzaverka.slice(8, 10), left = uzd - d;
@@ -886,15 +1039,6 @@ function dmMesicCard(T) {
     ${row('+ zatím bez termínu servisu', zak(m.bezTerminuPocet), m.bezTerminuMinor)}
     ${row('= vše sepsané v ' + MON_L[mi], 'když proběhnou všechny servisy', m.vseMinor, 's2')}</div>
     <div class="meta">Provize ${m.sazbaFiremni} % (vlastní klient ${m.sazbaVlastni} %) z ceny bez DPH + ${m.schuzkySazba} Kč za schůzku zakončenou objednávkou (i později potvrzenou) nebo podpisem „bez zájmu“ (od 4. 11.). Servis po ${dmDm(m.uzaverka)} se posune do dalšího podkladu.${m.technici > 1 ? ' Součet za ' + m.technici + ' techniky.' : ''}</div></section>`;
-  const u = m.uspesnost;
-  if (u) {
-    const v = DM.verdict(u.pct), tt = DM.toTarget(u.objednavky, u.formulare), dl = u.minulyPct != null ? u.pct - u.minulyPct : null, pmi = (mi + 11) % 12;
-    h += `<section class="card dmsucc v-${v.k}"><div class="k">Úspěšnost nabídek · ${MON_N[mi]}</div><div class="dmsw">${dmRing(u.pct, u.minulyPct, v.t)}
-      <div class="gi"><b class="disp">${u.objednavky} z ${u.formulare}</b><span>nabídek sepsaných u klienta je objednávka</span>
-      ${dl != null ? `<span class="dd ${dl > 0 ? 'up' : dl < 0 ? 'dn' : ''}">${dl > 0 ? '▲ +' : dl < 0 ? '▼ ' : '■ '}${dl} b. proti ${MON_L[pmi]} (${u.minulyPct} %)</span>` : ''}
-      <span>${tt.need ? `Do ${DM.TARGET_PCT} % chybí <b>${tt.need}</b> ${plural(tt.need, 'objednávka', 'objednávky', 'objednávek')} v řadě.` : `Rezerva: ještě <b>${tt.spare}</b> ${plural(tt.spare, 'nabídka', 'nabídky', 'nabídek')} bez podpisu a jste nad ${DM.TARGET_PCT} %.`}</span>
-      <span class="meta">${u.obratPct != null ? 'Podle obratu ' + u.obratPct + ' %. ' : ''}Schůzky bez zájmu se nepočítají.${m.objednavky ? ` Objednávky ${m.objednavky.n} za ${K(m.objednavky.kc * 100)}, nabídky ${m.nabidky ? m.nabidky.n : 0}${m.poTerminu && m.poTerminu.n ? ' + ' + m.poTerminu.n + ' po termínu' : ''} (s DPH).` : ''}</span></div></div></section>`;
-  }
   const r = m.doporuceni;
   if (r && r.zadano != null) {
     const pmi = (mi + 11) % 12, dd = (a, b, f) => a == null || b == null ? '' : `<span class="dd ${a > b ? 'up' : a < b ? 'dn' : ''}">${a > b ? '▲' : a < b ? '▼' : '■'} ${f(b)} v ${MON_L[pmi]}</span>`;
@@ -1056,6 +1200,58 @@ function openInvSettings() {
     await run(() => store.saveInvoiceConfig(c), 'Fakturační údaje uloženy.');
   }, 'Uložit');
 }
+// FAKTURY-1 a FAKTURY-2 (Myrda 11. 12. 2026): stoh papírů s razítky + pás splatností s tlačítkem Zaplaceno.
+const INV_BAND = { dm: ['#1f3a5f', '#ffffff'], go: ['#cdebd2', '#16341f'], os: ['#ffd54a', '#2b2300'], pf: ['#f59a3c', '#2b1600'] };
+function invState(v, I, T) {
+  const xs = I.filter(i => i.invoiceId === v.id && i.st !== 'LOST');
+  if (!xs.length) return { k: 'free', l: 'VYSTAVENO', xs };
+  if (xs.every(i => i.st === 'PAID')) return { k: 'paid', l: 'ZAPLACENO', at: xs.map(i => i.paidAt).sort().pop(), xs };
+  return v.due && v.due < T ? { k: 'late', l: 'PO SPLATNOSTI', xs } : { k: 'wait', l: 'ČEKÁ NA PLATBU', xs };
+}
+function invStack(I, T, pods, go, ok) {
+  const vs = S.invoices.slice(0, 5).reverse();
+  const next = pods.length ? { a: 'inv-dm', m: pods[0].mesic, cust: 'dm', amt: pods[0].castkaMinor, who: 'Provize za ' + INV.monthName(pods[0].mesic) } : go.length ? { a: 'inv-go', cust: 'go', amt: C.sumMinor(go), who: go.length + ' ' + plural(go.length, 'položka', 'položky', 'položek') + ' GOORN' } : null;
+  const n = vs.length + (next ? 1 : 0);
+  const paper = (k, rot, dx, inner, band, attrs) => `<div class="ivp" style="--r:${rot}deg;--x:${(dx / 100).toFixed(3)};--b:${band[0]};--bt:${band[1]};animation-delay:${(k * 0.08).toFixed(2)}s" ${attrs}>${inner}</div>`;
+  const papers = vs.map((v, k) => { const st = invState(v, I, T), band = INV_BAND[v.cust] || INV_BAND.os, rot = (k - (n - 1) / 2) * 6, dx = n > 1 ? k / (n - 1) * 100 : 50;
+    return paper(k, rot, dx, `<div class="ivb">${esc(v.number)}</div><div class="ivw"><span>Odběratel</span><b>${esc((v.customer || {}).name || '')}</b><i></i><i></i><i></i></div><div class="iva">${K(v.amountMinor)}</div><div class="ivs ${st.k}">${st.l}</div>`, band,
+      `role="button" tabindex="0" data-a="inv-open" data-i="${esc(v.id)}" aria-label="${esc(v.number + ', ' + K(v.amountMinor) + ', ' + st.l.toLowerCase())}"`); });
+  if (next) { const band = INV_BAND[next.cust], no = invPreviewNo(next.cust);
+    papers.push(paper(n - 1, (n - 1 - (n - 1) / 2) * 6, 100, `<div class="ivb">${esc(no)}</div><div class="ivw"><span>Na řadě</span><b>${esc(next.who)}</b><i></i><i></i><i></i></div><div class="iva">${K(next.amt)}</div><div class="ivs new">PŘIPRAVENO</div>`, band, 'aria-hidden="true"')); }
+  return `<section class="card ivstack"><div class="k">Stoh faktur</div>
+    ${n ? `<div class="ivpile">${papers.join('')}</div>` : `<div class="empty">${ELF('klid', 96)}<div>Zatím žádná faktura. První se sem „vytiskne“.</div></div>`}
+    <div class="ivfoot">${next ? `<button type="button" class="btn solid" data-a="${next.a}"${next.m ? ` data-m="${next.m}"` : ''} ${ok ? '' : 'disabled'}>Vystavit ${esc(invPreviewNo(next.cust))} · ${K(next.amt)}</button>` : '<span class="meta">Nic nečeká na vystavení. Ťukni na papír a otevře se PDF.</span>'}</div></section>`;
+}
+function invBelt(I, T) {
+  const t0 = C.addDays(T, -30), t1 = C.addDays(T, 30), span = C.diffDays(t0, t1), pos = d => Math.max(2, Math.min(98, C.diffDays(t0, d) / span * 100));
+  const tix = [];
+  // nezaplacené: všechno „na cestě“, seskupené podle faktury (i Pro-Factor z Taháku)
+  const groups = {}; for (const i of I.filter(i => i.st === 'INVOICED')) { const k = i.invoiceId || ('solo:' + i.caseId + i.id); (groups[k] = groups[k] || []).push(i); }
+  for (const [k, xs] of Object.entries(groups)) { const v = S.invoices.find(x => x.id === k), due = v ? v.due : C.addDays(xs[0].invoicedAt, 7);
+    tix.push({ up: false, d: due < t0 ? t0 : due, late: due < T, c: SRC(xs[0].source).color, no: v ? v.number : xs[0].invoiceNo || SRC(xs[0].source).name, amt: C.sumMinor(xs), sub: due < T ? C.diffDays(due, T) + ' dní po splatnosti' : 'splatnost ' + C.fmtDateShort(due), k }); }
+  // zaplacené faktury za posledních 30 dní
+  for (const v of S.invoices) { const st = invState(v, I, T); if (st.k === 'paid' && st.at >= t0) tix.push({ up: true, d: st.at, c: SRC(st.xs[0].source).color, no: v.number, amt: v.amountMinor, sub: 'zaplaceno ' + C.fmtDateShort(st.at) }); }
+  // očekávaný podklad Domovea (11. dalšího měsíce)
+  const nxt = T.slice(8) <= '11' ? T.slice(0, 8) + '11' : C.addMonths(T.slice(0, 8) + '01', 1).slice(0, 8) + '11';
+  const est = C.sumMinor(I.filter(i => i.source === 'Domoveo.cz' && i.claimDate === nxt && !i.invoicedAt && !i.lostAt));
+  if (est && nxt > T) tix.push({ up: false, ghost: true, d: nxt, c: SRC('Domoveo.cz').color, no: 'podklad ' + C.fmtDateShort(nxt), amt: est, sub: 'odhad, ještě nevystaveno' });
+  const pz = (((OB.normState(S.objevy) || {}).plan || {}).pauzy || []).filter(p => p.do >= t0 && p.od <= t1);
+  tix.sort((a, b) => a.d.localeCompare(b.d));
+  const lane = { true: [], false: [] }; // jednoduché řady, ať se lístky nepřekrývají
+  for (const t of tix) { const x = pos(t.d), L = lane[t.up]; let r = L.findIndex(e => e < x - 38); if (r < 0) { r = L.length; L.push(0); } L[r] = x; t.r = r; t.x = x; }
+  const ticket = t => `<div class="ivt ${t.up ? 'up' : 'dn'}${t.late ? ' late' : ''}${t.ghost ? ' ghost' : ''}" style="left:clamp(0px,calc(${t.x}% - 64px),calc(100% - 128px));--c:${t.c};--rr:${t.r};--ax:${t.x}">
+      <b>${esc(t.no)}</b><span class="mono">${t.ghost ? '≈ ' : ''}${K(t.amt)}</span><small>${esc(t.sub)}</small>
+      ${!t.up && !t.ghost ? `<button type="button" class="btn ivpay" data-a="pay-group" data-k="${esc(t.k)}">Zaplaceno</button>` : ''}</div>`;
+  const hUp = 30 + Math.max(1, lane.true.length) * 74, hDn = 30 + Math.max(1, lane.false.length) * 104;
+  return `<section class="card ivbelt"><div class="k">Pás splatností · 30 dní zpět a dopředu</div>
+    <div class="ivbw"><div class="ivbel" style="--hu:${hUp}px;--hd:${hDn}px">
+      <div class="ivlab"><span>před 30 dny</span><span class="t">DNES ${C.fmtDateShort(T)}</span><span>za 30 dní</span></div>
+      ${pz.map(p => `<div class="ivpz" style="left:${pos(p.od < t0 ? t0 : p.od)}%;width:${pos(p.do > t1 ? t1 : p.do) - pos(p.od < t0 ? t0 : p.od)}%"><span>${p.co === 'goorn' ? 'GOORN pauza' : p.co === 'domoveo' ? 'Domoveo pauza' : 'volno'}</span></div>`).join('')}
+      <div class="ivrail"></div><div class="ivnow" style="left:${pos(T)}%"></div>
+      ${tix.map(ticket).join('')}
+    </div></div>
+    <div class="meta" style="margin-top:8px">Nahoře zaplacené, dole čekající. „Zaplaceno“ zapíše skutečné datum platby – peníze se propíšou do Příjmu a Orbit si je započítá proti nákladům.</div></section>`;
+}
 function viewFaktury(I) {
   const cfg = S.invoiceCfg, ok = cfg && INV.supplierComplete((cfg.suppliers || {}).O);
   const pods = dmOpenPodklady(I), go = goReady(I);
@@ -1071,6 +1267,7 @@ function viewFaktury(I) {
       <div class="btns"><button type="button" class="btn" data-a="inv-open" data-i="${esc(v.id)}">PDF</button>${(v.customer || {}).email ? `<a class="btn ghost" href="${invMailLink(v)}">E-mail</a>` : ''}</div></div>`).join('') : '<div class="meta">Zatím žádná faktura z Portmonky.</div>';
   return `<div class="grid">
     ${ok ? '' : `<section class="card"><div class="warnbox">Chybí fakturační údaje. <button type="button" class="btn solid" data-a="inv-cfg">Vyplnit</button></div></section>`}
+    <div class="split2">${invStack(I, today(), pods, go, ok)}${invBelt(I, today())}</div>
     <div class="split2">${dmCard}${goCard}</div>
     <div class="split2">${osCard}${pfCard}</div>
     <section class="card"><div class="k">Vystavené faktury</div>${list}
@@ -1309,6 +1506,7 @@ function handle(e) {
     case 'inv-go': openGoInvoice(); break;
     case 'inv-os': openOsInvoice(); break;
     case 'inv-cfg': openInvSettings(); break;
+    case 'souhrn-src': S.souhrnSrc = S.souhrnSrc === el.dataset.s ? null : el.dataset.s; FX.buzz(8); render(); break;
     case 'inv-open': { const v = S.invoices.find(x => x.id === el.dataset.i); if (v) INV.openInvoiceWindow(v); break; }
     case 'grp': S.grp = el.dataset.g; S.collapsed.clear(); S.opened.clear(); render(); break;
     case 'grp-toggle': { const k = el.dataset.k; if (el.getAttribute('aria-expanded') === 'true') { S.collapsed.add(k); S.opened.delete(k); } else { S.opened.add(k); S.collapsed.delete(k); } render(); break; }

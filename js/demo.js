@@ -3,7 +3,7 @@
 // Jedna soudržná „firma“: zakázky, schůzky, roční přehled, přehled měsíce i podklady se počítají ze stejných událostí,
 // takže Kolo roku, Laboratoř, Objevitel, Úroda i Příjem spolu sedí. Deterministické (pevné semínko), relativní k dnešku.
 // Bez DOM a bez zápisu – čistá funkce demoData(T).
-import { buildInstallments, addDays, addMonths, diffDays, startOfMonth, endOfMonth } from './core.js?v=8.34';
+import { buildInstallments, addDays, addMonths, diffDays, startOfMonth, endOfMonth } from './core.js?v=8.35';
 
 export const DEMO_SEED = 20261210;
 const DM = 'Domoveo.cz', GO = 'GOORN', PF = 'Pro-Factor', GR = 'Grafika';
