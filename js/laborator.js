@@ -3,7 +3,7 @@
 // Částky v haléřích, data 'RRRR-MM-DD'. Pro-Factor skončil (11/2026): do budoucnosti jen jeho už známé splátky.
 // v8.33 (Myrdova zpětná vazba 10. 12.): Domoveo z posledních týdnů (plný úvazek), tržba na zakázku a podíl vlastních
 // klientů jako páky, pauzy (dovolená, zimní pauza GOORN) a cíl v plánu (config/objevy.plan).
-import { addDays, diffDays, isIso, startOfMonth, addMonths, endOfMonth, status, expectedPayDate, expectedClaim, ST, GOORN_PART1_MINOR, monShort } from './core.js?v=8.35';
+import { addDays, diffDays, isIso, startOfMonth, addMonths, endOfMonth, status, expectedPayDate, expectedClaim, ST, GOORN_PART1_MINOR, monShort } from './core.js?v=8.36';
 
 export const WEEKS_PER_MONTH = 4.33;
 export const KAPACITA_SCHUZEK = 23;      // pracovní okno M&M: zhruba 23 schůzek týdně (Myrda 10. 12. 2026)
