@@ -870,3 +870,8 @@ a{color:var(--mint)}
 @keyframes dfdrop{to{transform:translateY(320px);opacity:0}}
 .dfs b{white-space:nowrap}
 @media (max-width:480px){.dfs b{font-size:11px;letter-spacing:0}}
+
+/* v8.37 · sdílení jen pro prohlížení */
+html.ro [data-a="inv-sel"],html.ro [data-a="inv-one"],html.ro [data-a="pay-one"],html.ro [data-a="pay-group"],html.ro [data-a="kr-buy"],html.ro [data-a="kr-sell"],html.ro [data-a="kr-edit"],html.ro [data-a="kr-unsell"],html.ro [data-a="cond"],html.ro [data-a="lose"],html.ro [data-a="restore"],html.ro [data-a="undo"],html.ro [data-a="edit"],html.ro [data-a="inv-dm"],html.ro [data-a="inv-go"],html.ro [data-a="inv-os"],html.ro [data-a="inv-cfg"],html.ro [data-a="sel-all"],html.ro .mission .chk{display:none!important}
+.ro-b{white-space:nowrap;background:rgba(94,234,212,.14);color:var(--mint);border-color:rgba(94,234,212,.45)}
+.shr{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:var(--actbg);margin-top:6px}.shr b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600}.shr .btn{padding:6px 12px}

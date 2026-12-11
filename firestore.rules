@@ -1,6 +1,7 @@
 rules_version = '2';
 
-// Portmonka – pravidla Firestore (fáze 2c, 23. 10. 2026: + zdroje Krypto a Hravé dřevo; 19. 11. 2026: faktury, nastavení, pole z Domovea; 9. 12. 2026: Revír)
+// Portmonka – pravidla Firestore (fáze 2c, 23. 10. 2026: + zdroje Krypto a Hravé dřevo; 19. 11. 2026: faktury, nastavení, pole z Domovea; 9. 12. 2026: Revír;
+// 11. 12. 2026: sdílení jen pro prohlížení – shares/{email})
 // Každý vidí jen svá data a zápis musí mít správný tvar.
 // Kompatibilní se staršími dokumenty z CORE (pole jako expectedPaymentDate zůstávají povolená).
 
@@ -8,6 +9,18 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function owner(userId) { return request.auth != null && request.auth.uid == userId; }
+    // Sdílení jen pro prohlížení: dokument shares/{e-mail} s ownerUid vlastníka dat. Číst smí, zapisovat ne.
+    function shareOf() { return /databases/$(database)/documents/shares/$(request.auth.token.email.lower()); }
+    function viewer(userId) {
+      return request.auth != null && request.auth.token.email_verified == true
+        && exists(shareOf()) && get(shareOf()).data.ownerUid == userId;
+    }
+    function canRead(userId) { return owner(userId) || viewer(userId); }
+    // sdílet smí jen vlastník Portmonky
+    function sharer() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in ['mymolove19@gmail.com'];
+    }
     function opt(d, k) { return d.get(k, null); }
     function isDate(v) { return v == null || (v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')); }
     function isText(v, max) { return v == null || (v is string && v.size() <= max); }
@@ -48,26 +61,29 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read: if owner(userId);
+      allow read: if canRead(userId);
 
       match /cases/{caseId} {
-        allow read, delete: if owner(userId);
+        allow read: if canRead(userId);
+        allow delete: if owner(userId);
         allow create, update: if owner(userId) && validCase(request.resource.data);
 
         match /installments/{installmentId} {
-          allow read, delete: if owner(userId);
+          allow read: if canRead(userId);
+          allow delete: if owner(userId);
           allow create, update: if owner(userId) && validInst(request.resource.data);
         }
       }
 
       // fakturační nastavení (dodavatelé, odběratelé, číselné řady)
       match /config/{docId} {
-        allow read, write: if owner(userId);
+        allow read: if canRead(userId);
+        allow write: if owner(userId);
       }
 
       // vystavené faktury: číslo se po vystavení nemění a faktura se nikdy nemaže
       match /invoices/{invoiceId} {
-        allow read: if owner(userId);
+        allow read: if canRead(userId);
         allow create: if owner(userId)
           && request.resource.data.number is string && request.resource.data.number.size() <= 20
           && isMoney(request.resource.data.amountMinor)
@@ -78,12 +94,23 @@ service cloud.firestore {
 
       // auditní deník: jen přidávat, nikdy měnit ani mazat
       match /events/{eventId} {
-        allow read: if owner(userId);
+        allow read: if canRead(userId);
         allow create: if owner(userId)
           && request.resource.data.type is string && request.resource.data.type.size() <= 40
           && request.resource.data.actorUid == request.auth.uid;
         allow update, delete: if false;
       }
+    }
+
+    // Sdílení (11. 12. 2026): klíč = e-mail toho, kdo prohlíží (malými písmeny)
+    match /shares/{email} {
+      allow read: if request.auth != null
+        && (request.auth.token.email.lower() == email || resource.data.ownerUid == request.auth.uid);
+      allow create: if sharer()
+        && request.resource.data.keys().hasOnly(['ownerUid', 'ownerEmail', 'role', 'createdAt'])
+        && request.resource.data.ownerUid == request.auth.uid && request.resource.data.role == 'viewer';
+      allow update: if false;
+      allow delete: if sharer() && resource.data.ownerUid == request.auth.uid;
     }
 
     // Revír (9. 12. 2026) – sdílená data M&M pro vlastní B2B klienty, přihlášení účtem domoveo.mm
