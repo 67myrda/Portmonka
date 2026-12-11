@@ -1,22 +1,22 @@
 // Portmonka 08 – UI nad deterministickým jádrem (core.js) a datovou vrstvou (store.js).
-import * as C from './core.js?v=8.35';
-import { createFirestoreStore, createMemoryStore } from './store.js?v=8.35';
-import * as O from './orbit.js?v=8.35';
-import * as U from './uroda.js?v=8.35';
-import * as DM from './domoveo.js?v=8.35';
-import * as INV from './invoice.js?v=8.35';
-import * as KR from './krypto.js?v=8.35';
-import * as FX from './fx.js?v=8.35';
-import * as OS from './orbitscene.js?v=8.35';
-import * as TS from './timescene.js?v=8.35';
-import { startSky } from './sky.js?v=8.35';
-import * as OB from './objevitel.js?v=8.35';
-import * as LB from './laborator.js?v=8.35';
-import * as OBS from './objscene.js?v=8.35';
-import * as LBS from './labscene.js?v=8.35';
+import * as C from './core.js?v=8.36';
+import { createFirestoreStore, createMemoryStore } from './store.js?v=8.36';
+import * as O from './orbit.js?v=8.36';
+import * as U from './uroda.js?v=8.36';
+import * as DM from './domoveo.js?v=8.36';
+import * as INV from './invoice.js?v=8.36';
+import * as KR from './krypto.js?v=8.36';
+import * as FX from './fx.js?v=8.36';
+import * as OS from './orbitscene.js?v=8.36';
+import * as TS from './timescene.js?v=8.36';
+import { startSky } from './sky.js?v=8.36';
+import * as OB from './objevitel.js?v=8.36';
+import * as LB from './laborator.js?v=8.36';
+import * as OBS from './objscene.js?v=8.36';
+import * as LBS from './labscene.js?v=8.36';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
-const S = { podklady: {}, goornAdresy: {}, invoiceCfg: null, invoices: [], showInvCfg: false, tab: 'ted', user: null, cases: [], offers: null, uroda: null, schuzky: null, mesic: null, nabidkyDny: null, orbitSaved: null, dmView: 'week', dmAnchor: null, urView: 'week', urAnchor: null, urSpan: 6, grp: 'month', collapsed: new Set(), opened: new Set(), loaded: false, filter: 'all', q: '', open: null, incMode: 'month', sel: new Set(), showWhy: false, busy: false, err: null };
+const S = { podklady: {}, goornAdresy: {}, invoiceCfg: null, invoices: [], showInvCfg: false, tab: 'ted', user: null, cases: [], offers: null, uroda: null, schuzky: null, mesic: null, nabidkyDny: null, orbitSaved: null, dmView: 'week', dmAnchor: null, urView: 'week', urAnchor: null, urSpan: 6, grp: 'month', collapsed: new Set(), opened: new Set(), loaded: false, filter: 'all', q: '', open: null, incMode: 'month', sel: new Set(), misOpen: new Set(), showWhy: false, busy: false, err: null };
 let store = null;
 
 const $ = s => document.querySelector(s);
@@ -33,8 +33,8 @@ const ICON = {
   reload: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>'
 };
 const MARK = '<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="11" width="34" height="24" rx="8" fill="none" stroke="#5eead4" stroke-width="3"></rect><path d="M11 11 C11 4 29 4 29 11" fill="none" stroke="#b493ff" stroke-width="3" stroke-linecap="round"></path><circle cx="20" cy="23" r="4" fill="#5eead4"></circle><circle cx="31" cy="6" r="2" fill="#f5b84a"></circle></svg>';
-const ELF = (pose = 'klid', size = 96) => `<img class="elfimg" src="img/elf/${pose}.webp?v=8.35" alt="Skřítek Portmonky" width="${size}" height="${size}" loading="lazy">`;
-const SI = (s, sz = 22) => SRC(s).icon ? `<img class="si" src="img/src/${SRC(s).icon}.webp?v=8.35" alt="" width="${sz}" height="${sz}" loading="lazy">` : SRC(s).emoji ? `<span class="si si-e" style="font-size:${Math.round(sz * .8)}px" aria-hidden="true">${SRC(s).emoji}</span>` : '';
+const ELF = (pose = 'klid', size = 96) => `<img class="elfimg" src="img/elf/${pose}.webp?v=8.36" alt="Skřítek Portmonky" width="${size}" height="${size}" loading="lazy">`;
+const SI = (s, sz = 22) => SRC(s).icon ? `<img class="si" src="img/src/${SRC(s).icon}.webp?v=8.36" alt="" width="${sz}" height="${sz}" loading="lazy">` : SRC(s).emoji ? `<span class="si si-e" style="font-size:${Math.round(sz * .8)}px" aria-hidden="true">${SRC(s).emoji}</span>` : '';
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2600); }
 
@@ -256,7 +256,7 @@ function header() {
   const dots = PV.map((t, k) => `<button type="button" class="pvd${k === ci ? ' on' : ''}${t[3] ? ' soon' : ''}" data-a="tab" data-t="${t[0]}" style="--c:${t[2]}" aria-label="${t[1]}${t[3] ? ' (připravuju)' : ''}"></button>`).join('');
   const tools = [['add', ICON.plus + 'Přidat záznam'], ['theme', (light ? '🌙 Tmavé' : '☀️ Světlé') + ' téma'], ['sound', (FX.isSound() ? '🔔 Zvuk zapnutý' : '🔕 Zvuk vypnutý')], ['calm', FX.isCalm() ? '🌙 Klidný režim zapnutý' : '✨ Animace zapnuté'], ['help-go', '❓ Vysvětlivky'], ['reload', ICON.reload + 'Obnovit data'], ['logout', ICON.out + (DEMO ? 'Ukončit ukázku' : 'Odhlásit')]];
   return `<header class="top pvtop"><div class="top-in">
-    <div class="brand"><img class="logo" src="img/logo-96.webp?v=8.35" alt="" width="40" height="40"><b class="wm pvwm">Portmonka</b>${DEMO ? '<span class="demo">UKÁZKA</span>' : ''}</div>
+    <div class="brand"><img class="logo" src="img/logo-96.webp?v=8.36" alt="" width="40" height="40"><b class="wm pvwm">Portmonka</b>${DEMO ? '<span class="demo">UKÁZKA</span>' : ''}</div>
     <button type="button" class="ibtn pvmore${S.menu ? ' on' : ''}" data-a="menu" aria-expanded="${!!S.menu}" aria-label="Nabídka: přidat, téma, zvuk, klidný režim, obnovit, odhlásit"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button></div>
     ${S.menu ? `<div class="pvmenu">${tools.map(([k, l], i) => `<button type="button" class="${i === 0 ? 'btn solid' : 'btn ghost'}" data-a="${k}">${l}</button>`).join('')}</div>` : ''}
     <nav class="pv" aria-label="Pohledy" style="--c:${cur[2]}">
@@ -270,7 +270,7 @@ let lastTab = null;
 function render() {
   const app = $('#app');
   if (!S.user) {
-    app.innerHTML = `<div class="wrap"><section class="login card"><img class="logo big" src="img/logo-96.webp?v=8.35" alt="Logo Portmonky" width="96" height="96">
+    app.innerHTML = `<div class="wrap"><section class="login card"><img class="logo big" src="img/logo-96.webp?v=8.36" alt="Logo Portmonky" width="96" height="96">
       <h1 class="wm">Portmonka</h1><p>Zvědavý účetní skřítek. Přihlas se přes Google, data se ukládají do tvého zabezpečeného prostoru ve Firestore.</p>
       <div class="btns" style="justify-content:center;margin-top:18px"><button type="button" class="btn solid" data-a="login">Přihlásit přes Google</button>
       <a class="btn ghost" href="?demo=1" style="text-decoration:none;display:inline-flex;align-items:center">Prohlédnout s ukázkovými daty</a></div></section></div>`;
@@ -298,6 +298,27 @@ function render() {
   FX.autoRoll(app, S.tab); FX.rollAll(app); OS.mountAll(app); TS.mountAll(app); OBS.mountAll(app); LBS.mountAll(app); startSky();
 }
 
+// Mise: zdroj se 3+ položkami se sbalí do jednoho řádku (den podkladu Domovea = hodně zakázek). Ťuk rozbalí.
+function misItem(i, sub) {
+  return `<div class="act${sub ? ' sub' : ''}"><input class="chk" type="checkbox" data-a="sel" data-c="${i.caseId}" data-i="${i.id}" aria-label="Vybrat ${esc(i.title)}" ${S.sel.has(i.caseId + '|' + i.id) ? 'checked' : ''}>
+        ${SI(i.source, sub ? 24 : 32)}
+        <div class="l" data-a="open" data-c="${i.caseId}"><b>${sub ? '' : esc(SRC(i.source).name) + ' · '}${esc(i.title)}</b><span>${esc(i.label)} · nárok od ${C.fmtDateShort(i.claimDate)}</span></div>
+        <span class="amt">${K(i.amountMinor)}</span></div>`;
+}
+function misList(ready) {
+  const by = new Map(); for (const i of ready) { if (!by.has(i.source)) by.set(i.source, []); by.get(i.source).push(i); }
+  let out = '';
+  for (const [src, xs] of by) {
+    if (xs.length < 3) { out += xs.map(i => misItem(i)).join(''); continue; }
+    const open = S.misOpen.has(src), nSel = xs.filter(i => S.sel.has(i.caseId + '|' + i.id)).length;
+    out += `<div class="act grp${open ? ' open' : ''}"><input class="chk" type="checkbox" data-a="selsrc" data-s="${esc(src)}" aria-label="Vybrat vše: ${esc(SRC(src).name)}" ${nSel === xs.length ? 'checked' : ''}${nSel && nSel < xs.length ? ' data-part="1"' : ''}>
+        ${SI(src, 32)}
+        <div class="l" data-a="mis-tog" data-s="${esc(src)}" role="button" tabindex="0"><b>${esc(SRC(src).name)}</b><span>${xs.length} ${plural(xs.length, 'položka', 'položky', 'položek')}${nSel && nSel < xs.length ? ' · vybráno ' + nSel : ''} · nárok od ${C.fmtDateShort(xs[0].claimDate)} · ${open ? 'sbalit ▴' : 'rozbalit ▾'}</span></div>
+        <span class="amt">${K(C.sumMinor(xs))}</span></div>`;
+    if (open) out += `<div class="misub">${xs.map(i => misItem(i, true)).join('')}</div>`;
+  }
+  return out;
+}
 /* ---------------- TEĎ ---------------- */
 function viewTed(I) {
   const T = today();
@@ -326,10 +347,7 @@ function viewTed(I) {
       <div class="k" style="color:var(--mint)">Dnešní mise</div>
       <div class="big" data-roll="mise" data-v="${Math.round(readySum / 100)}">${K(readySum)}</div>
       <p>můžeš vyfakturovat hned teď · ${ready.length} ${plural(ready.length, 'položka čeká', 'položky čekají', 'položek čeká')} na tvůj krok</p>
-      ${ready.map(i => `<div class="act"><input class="chk" type="checkbox" data-a="sel" data-c="${i.caseId}" data-i="${i.id}" aria-label="Vybrat ${esc(i.title)}" ${S.sel.has(i.caseId + '|' + i.id) ? 'checked' : ''}>
-        ${SI(i.source, 32)}
-        <div class="l" data-a="open" data-c="${i.caseId}"><b>${esc(SRC(i.source).name)} · ${esc(i.title)}</b><span>${esc(i.label)} · nárok od ${C.fmtDateShort(i.claimDate)}</span></div>
-        <span class="amt">${K(i.amountMinor)}</span></div>`).join('')}
+      ${misList(ready)}
       ${ready.length ? `<div class="bulk"><button type="button" class="btn solid" data-a="inv-sel" ${selItems.length ? '' : 'disabled'}>Vyfakturovat vybrané${selItems.length ? ' · ' + selItems.length + ' · ' + K(C.sumMinor(selItems)) : ''}</button>
         <button type="button" class="btn ghost" data-a="sel-all">${selItems.length === ready.length ? 'Zrušit výběr' : 'Vybrat vše'}</button></div>`
         : `<p style="margin-top:12px">Všechno vyfakturováno. Skřítek je spokojený.</p>`}
@@ -1098,7 +1116,7 @@ function invReminders(I) {
 }
 function invRemindTile(I) {
   const r = invReminders(I); if (!r.length) return '';
-  return `<section class="card invrem">${r.map(x => `<div class="row"><div class="l"><b><span class="invdot ${x.cls}"></span>🧾 ${esc(x.t)}</b><span>${esc(x.s)}</span></div><button type="button" class="btn" data-a="tab" data-t="faktury">Faktury</button></div>`).join('')}</section>`;
+  return `<section class="card invrem">${r.map(x => `<div class="row"><div class="l"><b><span class="invdot iv-${x.cls}"></span>🧾 ${esc(x.t)}</b><span>${esc(x.s)}</span></div><button type="button" class="btn" data-a="tab" data-t="faktury">Faktury</button></div>`).join('')}</section>`;
 }
 function invSupplierPick(cfg) {
   return cfg.enabledY ? `<div class="f2"><label class="f">Dodavatel<select name="who"><option value="O">${esc(cfg.suppliers.O.name || 'Monika')}</option><option value="Y">${esc(cfg.suppliers.Y.name || 'Myrda')}</option></select></label></div>` : '';
@@ -1256,14 +1274,14 @@ function viewFaktury(I) {
   const cfg = S.invoiceCfg, ok = cfg && INV.supplierComplete((cfg.suppliers || {}).O);
   const pods = dmOpenPodklady(I), go = goReady(I);
   const last = Object.keys(S.podklady || {}).sort().pop();
-  const dmCard = `<section class="card invc dm"><div class="k">Domoveo · podklad k fakturaci</div>
+  const dmCard = `<section class="card invc iv-dm"><div class="k">Domoveo · podklad k fakturaci</div>
     ${pods.length ? pods.map(p => { const xs = dmPodkladItems(I, p.mesic), sum = C.sumMinor(xs); return `<div class="row"><div class="l"><b>Provize za ${esc(INV.monthName(p.mesic))}</b><span>podklad z e-mailu ${p.prijato ? C.fmtDate(p.prijato) : ''} · Portmonka ${K(sum)} ${sum === p.castkaMinor ? '✓' : '⚠ nesedí'}</span></div><span class="mono">${K(p.castkaMinor)}</span><button type="button" class="btn solid" data-a="inv-dm" data-m="${p.mesic}" ${ok ? '' : 'disabled'}>Vystavit ${esc(invPreviewNo('dm'))}</button></div>`; }).join('')
       : `<div class="meta" style="margin-top:8px">Žádný podklad nečeká. Chodí 11. ráno na domoveo.mm; ranní úloha ho sem přenese${last ? ' (poslední: ' + esc(INV.monthName(last)) + ', vyfakturováno)' : ''}.</div>`}</section>`;
-  const goCard = `<section class="card invc go"><div class="k">GOORN · faktura s přílohou</div>
+  const goCard = `<section class="card invc iv-go"><div class="k">GOORN · faktura s přílohou</div>
     ${go.length ? `<div class="row"><div class="l"><b>${go.length} ${plural(go.length, 'položka', 'položky', 'položek')} lze fakturovat</b><span>${esc(go.map(i => i.title.split(',')[0] + ' (' + i.label + ')').join(', '))}</span></div><span class="mono">${K(C.sumMinor(go))}</span><button type="button" class="btn solid" data-a="inv-go" ${ok ? '' : 'disabled'}>Vystavit ${esc(invPreviewNo('go'))}</button></div>` : '<div class="meta" style="margin-top:8px">Teď není co fakturovat (zimní pauza).</div>'}</section>`;
-  const osCard = `<section class="card invc os"><div class="k">Ostatní</div><div class="row"><div class="l"><b>Volná faktura</b><span>vlastní odběratel, text a částka · řada OSO${cfg && cfg.enabledY ? ' / OSY' : ''}</span></div><button type="button" class="btn" data-a="inv-os" ${ok ? '' : 'disabled'}>Nová faktura</button></div></section>`;
-  const pfCard = `<section class="card invc pf"><div class="k">Pro-Factor</div><div class="row"><div class="l"><b>Faktury Pro-Factor vystavuje Tahák</b><span>řady PFO/PFY vede jen Tahák, ať se čísla nikdy nezdvojí</span></div><a class="btn" href="${TAHAK_URL}" target="_blank" rel="noopener">Otevřít Tahák</a></div></section>`;
-  const list = S.invoices.length ? S.invoices.map(v => `<div class="row"><div class="l"><b><span class="invdot ${esc(v.cust)}"></span>${esc(v.number)} · ${esc((v.customer || {}).name || '')}</b><span>vystaveno ${C.fmtDate(v.issued)} · splatnost ${C.fmtDate(v.due)}${v.period ? ' · za ' + esc(INV.monthName(v.period)) : ''}</span></div><span class="mono">${K(v.amountMinor)}</span>
+  const osCard = `<section class="card invc iv-os"><div class="k">Ostatní</div><div class="row"><div class="l"><b>Volná faktura</b><span>vlastní odběratel, text a částka · řada OSO${cfg && cfg.enabledY ? ' / OSY' : ''}</span></div><button type="button" class="btn" data-a="inv-os" ${ok ? '' : 'disabled'}>Nová faktura</button></div></section>`;
+  const pfCard = `<section class="card invc iv-pf"><div class="k">Pro-Factor</div><div class="row"><div class="l"><b>Faktury Pro-Factor vystavuje Tahák</b><span>řady PFO/PFY vede jen Tahák, ať se čísla nikdy nezdvojí</span></div><a class="btn" href="${TAHAK_URL}" target="_blank" rel="noopener">Otevřít Tahák</a></div></section>`;
+  const list = S.invoices.length ? S.invoices.map(v => `<div class="row"><div class="l"><b><span class="invdot iv-${esc(v.cust)}"></span>${esc(v.number)} · ${esc((v.customer || {}).name || '')}</b><span>vystaveno ${C.fmtDate(v.issued)} · splatnost ${C.fmtDate(v.due)}${v.period ? ' · za ' + esc(INV.monthName(v.period)) : ''}</span></div><span class="mono">${K(v.amountMinor)}</span>
       <div class="btns"><button type="button" class="btn" data-a="inv-open" data-i="${esc(v.id)}">PDF</button>${(v.customer || {}).email ? `<a class="btn ghost" href="${invMailLink(v)}">E-mail</a>` : ''}</div></div>`).join('') : '<div class="meta">Zatím žádná faktura z Portmonky.</div>';
   return `<div class="grid">
     ${ok ? '' : `<section class="card"><div class="warnbox">Chybí fakturační údaje. <button type="button" class="btn solid" data-a="inv-cfg">Vyplnit</button></div></section>`}
@@ -1512,6 +1530,7 @@ function handle(e) {
     case 'grp-toggle': { const k = el.dataset.k; if (el.getAttribute('aria-expanded') === 'true') { S.collapsed.add(k); S.opened.delete(k); } else { S.opened.add(k); S.collapsed.delete(k); } render(); break; }
     case 'inc': S.incMode = el.dataset.m; S.incSel = null; render(); break;
     case 'inc-pick': S.incSel = Number(el.dataset.i); render(); break;
+    case 'mis-tog': { const k = el.dataset.s; S.misOpen.has(k) ? S.misOpen.delete(k) : S.misOpen.add(k); render(); break; }
     case 'sel-all': { const r = I().filter(i => i.st === 'READY'); const all = r.every(i => S.sel.has(i.caseId + '|' + i.id)); S.sel.clear(); if (!all) r.forEach(i => S.sel.add(i.caseId + '|' + i.id)); render(); break; }
     case 'inv-sel': openInvoice(I().filter(i => i.st === 'READY' && S.sel.has(i.caseId + '|' + i.id))); break;
     case 'inv-one': openInvoice([one()]); break;
@@ -1533,9 +1552,11 @@ function handle(e) {
   document.addEventListener('touchend', e => { if (sx == null) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) pvGo(dx < 0 ? 1 : -1); }, { passive: true });
   addEventListener('scroll', () => { const y = scrollY, r = document.documentElement; if (y > ly + 8 && y > 120) r.classList.add('navhid'); else if (y < ly - 8 || y < 60) r.classList.remove('navhid'); ly = y; }, { passive: true });
 })();
-document.addEventListener('click', e => { if (e.target.closest('[data-a="sel"]')) return; if (e.target.closest('.elfimg')) { FX.hopElf(); FX.buzz(10); } handle(e); });
+document.addEventListener('click', e => { if (e.target.closest('[data-a="sel"],[data-a="selsrc"]')) return; if (e.target.closest('.elfimg')) { FX.hopElf(); FX.buzz(10); } handle(e); });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"][data-a]')) { e.preventDefault(); handle(e); } });
 document.addEventListener('change', e => {
+  const gs = e.target.closest('[data-a="selsrc"]');
+  if (gs) { items().filter(i => i.st === 'READY' && i.source === gs.dataset.s).forEach(i => { const k = i.caseId + '|' + i.id; gs.checked ? S.sel.add(k) : S.sel.delete(k); }); render(); return; }
   const el = e.target.closest('[data-a="sel"]'); if (!el) return;
   const k = el.dataset.c + '|' + el.dataset.i; el.checked ? S.sel.add(k) : S.sel.delete(k); render();
 });
