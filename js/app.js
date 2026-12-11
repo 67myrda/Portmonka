@@ -1116,7 +1116,7 @@ function invReminders(I) {
 }
 function invRemindTile(I) {
   const r = invReminders(I); if (!r.length) return '';
-  return `<section class="card invrem">${r.map(x => `<div class="row"><div class="l"><b><span class="invdot ${x.cls}"></span>🧾 ${esc(x.t)}</b><span>${esc(x.s)}</span></div><button type="button" class="btn" data-a="tab" data-t="faktury">Faktury</button></div>`).join('')}</section>`;
+  return `<section class="card invrem">${r.map(x => `<div class="row"><div class="l"><b><span class="invdot iv-${x.cls}"></span>🧾 ${esc(x.t)}</b><span>${esc(x.s)}</span></div><button type="button" class="btn" data-a="tab" data-t="faktury">Faktury</button></div>`).join('')}</section>`;
 }
 function invSupplierPick(cfg) {
   return cfg.enabledY ? `<div class="f2"><label class="f">Dodavatel<select name="who"><option value="O">${esc(cfg.suppliers.O.name || 'Monika')}</option><option value="Y">${esc(cfg.suppliers.Y.name || 'Myrda')}</option></select></label></div>` : '';
@@ -1274,14 +1274,14 @@ function viewFaktury(I) {
   const cfg = S.invoiceCfg, ok = cfg && INV.supplierComplete((cfg.suppliers || {}).O);
   const pods = dmOpenPodklady(I), go = goReady(I);
   const last = Object.keys(S.podklady || {}).sort().pop();
-  const dmCard = `<section class="card invc dm"><div class="k">Domoveo · podklad k fakturaci</div>
+  const dmCard = `<section class="card invc iv-dm"><div class="k">Domoveo · podklad k fakturaci</div>
     ${pods.length ? pods.map(p => { const xs = dmPodkladItems(I, p.mesic), sum = C.sumMinor(xs); return `<div class="row"><div class="l"><b>Provize za ${esc(INV.monthName(p.mesic))}</b><span>podklad z e-mailu ${p.prijato ? C.fmtDate(p.prijato) : ''} · Portmonka ${K(sum)} ${sum === p.castkaMinor ? '✓' : '⚠ nesedí'}</span></div><span class="mono">${K(p.castkaMinor)}</span><button type="button" class="btn solid" data-a="inv-dm" data-m="${p.mesic}" ${ok ? '' : 'disabled'}>Vystavit ${esc(invPreviewNo('dm'))}</button></div>`; }).join('')
       : `<div class="meta" style="margin-top:8px">Žádný podklad nečeká. Chodí 11. ráno na domoveo.mm; ranní úloha ho sem přenese${last ? ' (poslední: ' + esc(INV.monthName(last)) + ', vyfakturováno)' : ''}.</div>`}</section>`;
-  const goCard = `<section class="card invc go"><div class="k">GOORN · faktura s přílohou</div>
+  const goCard = `<section class="card invc iv-go"><div class="k">GOORN · faktura s přílohou</div>
     ${go.length ? `<div class="row"><div class="l"><b>${go.length} ${plural(go.length, 'položka', 'položky', 'položek')} lze fakturovat</b><span>${esc(go.map(i => i.title.split(',')[0] + ' (' + i.label + ')').join(', '))}</span></div><span class="mono">${K(C.sumMinor(go))}</span><button type="button" class="btn solid" data-a="inv-go" ${ok ? '' : 'disabled'}>Vystavit ${esc(invPreviewNo('go'))}</button></div>` : '<div class="meta" style="margin-top:8px">Teď není co fakturovat (zimní pauza).</div>'}</section>`;
-  const osCard = `<section class="card invc os"><div class="k">Ostatní</div><div class="row"><div class="l"><b>Volná faktura</b><span>vlastní odběratel, text a částka · řada OSO${cfg && cfg.enabledY ? ' / OSY' : ''}</span></div><button type="button" class="btn" data-a="inv-os" ${ok ? '' : 'disabled'}>Nová faktura</button></div></section>`;
-  const pfCard = `<section class="card invc pf"><div class="k">Pro-Factor</div><div class="row"><div class="l"><b>Faktury Pro-Factor vystavuje Tahák</b><span>řady PFO/PFY vede jen Tahák, ať se čísla nikdy nezdvojí</span></div><a class="btn" href="${TAHAK_URL}" target="_blank" rel="noopener">Otevřít Tahák</a></div></section>`;
-  const list = S.invoices.length ? S.invoices.map(v => `<div class="row"><div class="l"><b><span class="invdot ${esc(v.cust)}"></span>${esc(v.number)} · ${esc((v.customer || {}).name || '')}</b><span>vystaveno ${C.fmtDate(v.issued)} · splatnost ${C.fmtDate(v.due)}${v.period ? ' · za ' + esc(INV.monthName(v.period)) : ''}</span></div><span class="mono">${K(v.amountMinor)}</span>
+  const osCard = `<section class="card invc iv-os"><div class="k">Ostatní</div><div class="row"><div class="l"><b>Volná faktura</b><span>vlastní odběratel, text a částka · řada OSO${cfg && cfg.enabledY ? ' / OSY' : ''}</span></div><button type="button" class="btn" data-a="inv-os" ${ok ? '' : 'disabled'}>Nová faktura</button></div></section>`;
+  const pfCard = `<section class="card invc iv-pf"><div class="k">Pro-Factor</div><div class="row"><div class="l"><b>Faktury Pro-Factor vystavuje Tahák</b><span>řady PFO/PFY vede jen Tahák, ať se čísla nikdy nezdvojí</span></div><a class="btn" href="${TAHAK_URL}" target="_blank" rel="noopener">Otevřít Tahák</a></div></section>`;
+  const list = S.invoices.length ? S.invoices.map(v => `<div class="row"><div class="l"><b><span class="invdot iv-${esc(v.cust)}"></span>${esc(v.number)} · ${esc((v.customer || {}).name || '')}</b><span>vystaveno ${C.fmtDate(v.issued)} · splatnost ${C.fmtDate(v.due)}${v.period ? ' · za ' + esc(INV.monthName(v.period)) : ''}</span></div><span class="mono">${K(v.amountMinor)}</span>
       <div class="btns"><button type="button" class="btn" data-a="inv-open" data-i="${esc(v.id)}">PDF</button>${(v.customer || {}).email ? `<a class="btn ghost" href="${invMailLink(v)}">E-mail</a>` : ''}</div></div>`).join('') : '<div class="meta">Zatím žádná faktura z Portmonky.</div>';
   return `<div class="grid">
     ${ok ? '' : `<section class="card"><div class="warnbox">Chybí fakturační údaje. <button type="button" class="btn solid" data-a="inv-cfg">Vyplnit</button></div></section>`}
