@@ -1084,6 +1084,58 @@ function openInvSettings() {
     await run(() => store.saveInvoiceConfig(c), 'Fakturační údaje uloženy.');
   }, 'Uložit');
 }
+// FAKTURY-1 a FAKTURY-2 (Myrda 11. 12. 2026): stoh papírů s razítky + pás splatností s tlačítkem Zaplaceno.
+const INV_BAND = { dm: ['#1f3a5f', '#ffffff'], go: ['#cdebd2', '#16341f'], os: ['#ffd54a', '#2b2300'], pf: ['#f59a3c', '#2b1600'] };
+function invState(v, I, T) {
+  const xs = I.filter(i => i.invoiceId === v.id && i.st !== 'LOST');
+  if (!xs.length) return { k: 'free', l: 'VYSTAVENO', xs };
+  if (xs.every(i => i.st === 'PAID')) return { k: 'paid', l: 'ZAPLACENO', at: xs.map(i => i.paidAt).sort().pop(), xs };
+  return v.due && v.due < T ? { k: 'late', l: 'PO SPLATNOSTI', xs } : { k: 'wait', l: 'ČEKÁ NA PLATBU', xs };
+}
+function invStack(I, T, pods, go, ok) {
+  const vs = S.invoices.slice(0, 5).reverse();
+  const next = pods.length ? { a: 'inv-dm', m: pods[0].mesic, cust: 'dm', amt: pods[0].castkaMinor, who: 'Provize za ' + INV.monthName(pods[0].mesic) } : go.length ? { a: 'inv-go', cust: 'go', amt: C.sumMinor(go), who: go.length + ' ' + plural(go.length, 'položka', 'položky', 'položek') + ' GOORN' } : null;
+  const n = vs.length + (next ? 1 : 0);
+  const paper = (k, rot, dx, inner, band, attrs) => `<div class="ivp" style="--r:${rot}deg;--x:${(dx / 100).toFixed(3)};--b:${band[0]};--bt:${band[1]};animation-delay:${(k * 0.08).toFixed(2)}s" ${attrs}>${inner}</div>`;
+  const papers = vs.map((v, k) => { const st = invState(v, I, T), band = INV_BAND[v.cust] || INV_BAND.os, rot = (k - (n - 1) / 2) * 6, dx = n > 1 ? k / (n - 1) * 100 : 50;
+    return paper(k, rot, dx, `<div class="ivb">${esc(v.number)}</div><div class="ivw"><span>Odběratel</span><b>${esc((v.customer || {}).name || '')}</b><i></i><i></i><i></i></div><div class="iva">${K(v.amountMinor)}</div><div class="ivs ${st.k}">${st.l}</div>`, band,
+      `role="button" tabindex="0" data-a="inv-open" data-i="${esc(v.id)}" aria-label="${esc(v.number + ', ' + K(v.amountMinor) + ', ' + st.l.toLowerCase())}"`); });
+  if (next) { const band = INV_BAND[next.cust], no = invPreviewNo(next.cust);
+    papers.push(paper(n - 1, (n - 1 - (n - 1) / 2) * 6, 100, `<div class="ivb">${esc(no)}</div><div class="ivw"><span>Na řadě</span><b>${esc(next.who)}</b><i></i><i></i><i></i></div><div class="iva">${K(next.amt)}</div><div class="ivs new">PŘIPRAVENO</div>`, band, 'aria-hidden="true"')); }
+  return `<section class="card ivstack"><div class="k">Stoh faktur</div>
+    ${n ? `<div class="ivpile">${papers.join('')}</div>` : `<div class="empty">${ELF('klid', 96)}<div>Zatím žádná faktura. První se sem „vytiskne“.</div></div>`}
+    <div class="ivfoot">${next ? `<button type="button" class="btn solid" data-a="${next.a}"${next.m ? ` data-m="${next.m}"` : ''} ${ok ? '' : 'disabled'}>Vystavit ${esc(invPreviewNo(next.cust))} · ${K(next.amt)}</button>` : '<span class="meta">Nic nečeká na vystavení. Ťukni na papír a otevře se PDF.</span>'}</div></section>`;
+}
+function invBelt(I, T) {
+  const t0 = C.addDays(T, -30), t1 = C.addDays(T, 30), span = C.diffDays(t0, t1), pos = d => Math.max(2, Math.min(98, C.diffDays(t0, d) / span * 100));
+  const tix = [];
+  // nezaplacené: všechno „na cestě“, seskupené podle faktury (i Pro-Factor z Taháku)
+  const groups = {}; for (const i of I.filter(i => i.st === 'INVOICED')) { const k = i.invoiceId || ('solo:' + i.caseId + i.id); (groups[k] = groups[k] || []).push(i); }
+  for (const [k, xs] of Object.entries(groups)) { const v = S.invoices.find(x => x.id === k), due = v ? v.due : C.addDays(xs[0].invoicedAt, 7);
+    tix.push({ up: false, d: due < t0 ? t0 : due, late: due < T, c: SRC(xs[0].source).color, no: v ? v.number : xs[0].invoiceNo || SRC(xs[0].source).name, amt: C.sumMinor(xs), sub: due < T ? C.diffDays(due, T) + ' dní po splatnosti' : 'splatnost ' + C.fmtDateShort(due), k }); }
+  // zaplacené faktury za posledních 30 dní
+  for (const v of S.invoices) { const st = invState(v, I, T); if (st.k === 'paid' && st.at >= t0) tix.push({ up: true, d: st.at, c: SRC(st.xs[0].source).color, no: v.number, amt: v.amountMinor, sub: 'zaplaceno ' + C.fmtDateShort(st.at) }); }
+  // očekávaný podklad Domovea (11. dalšího měsíce)
+  const nxt = T.slice(8) <= '11' ? T.slice(0, 8) + '11' : C.addMonths(T.slice(0, 8) + '01', 1).slice(0, 8) + '11';
+  const est = C.sumMinor(I.filter(i => i.source === 'Domoveo.cz' && i.claimDate === nxt && !i.invoicedAt && !i.lostAt));
+  if (est && nxt > T) tix.push({ up: false, ghost: true, d: nxt, c: SRC('Domoveo.cz').color, no: 'podklad ' + C.fmtDateShort(nxt), amt: est, sub: 'odhad, ještě nevystaveno' });
+  const pz = (((OB.normState(S.objevy) || {}).plan || {}).pauzy || []).filter(p => p.do >= t0 && p.od <= t1);
+  tix.sort((a, b) => a.d.localeCompare(b.d));
+  const lane = { true: [], false: [] }; // jednoduché řady, ať se lístky nepřekrývají
+  for (const t of tix) { const x = pos(t.d), L = lane[t.up]; let r = L.findIndex(e => e < x - 38); if (r < 0) { r = L.length; L.push(0); } L[r] = x; t.r = r; t.x = x; }
+  const ticket = t => `<div class="ivt ${t.up ? 'up' : 'dn'}${t.late ? ' late' : ''}${t.ghost ? ' ghost' : ''}" style="left:clamp(0px,calc(${t.x}% - 64px),calc(100% - 128px));--c:${t.c};--rr:${t.r};--ax:${t.x}">
+      <b>${esc(t.no)}</b><span class="mono">${t.ghost ? '≈ ' : ''}${K(t.amt)}</span><small>${esc(t.sub)}</small>
+      ${!t.up && !t.ghost ? `<button type="button" class="btn ivpay" data-a="pay-group" data-k="${esc(t.k)}">Zaplaceno</button>` : ''}</div>`;
+  const hUp = 30 + Math.max(1, lane.true.length) * 74, hDn = 30 + Math.max(1, lane.false.length) * 104;
+  return `<section class="card ivbelt"><div class="k">Pás splatností · 30 dní zpět a dopředu</div>
+    <div class="ivbw"><div class="ivbel" style="--hu:${hUp}px;--hd:${hDn}px">
+      <div class="ivlab"><span>před 30 dny</span><span class="t">DNES ${C.fmtDateShort(T)}</span><span>za 30 dní</span></div>
+      ${pz.map(p => `<div class="ivpz" style="left:${pos(p.od < t0 ? t0 : p.od)}%;width:${pos(p.do > t1 ? t1 : p.do) - pos(p.od < t0 ? t0 : p.od)}%"><span>${p.co === 'goorn' ? 'GOORN pauza' : p.co === 'domoveo' ? 'Domoveo pauza' : 'volno'}</span></div>`).join('')}
+      <div class="ivrail"></div><div class="ivnow" style="left:${pos(T)}%"></div>
+      ${tix.map(ticket).join('')}
+    </div></div>
+    <div class="meta" style="margin-top:8px">Nahoře zaplacené, dole čekající. „Zaplaceno“ zapíše skutečné datum platby – peníze se propíšou do Příjmu a Orbit si je započítá proti nákladům.</div></section>`;
+}
 function viewFaktury(I) {
   const cfg = S.invoiceCfg, ok = cfg && INV.supplierComplete((cfg.suppliers || {}).O);
   const pods = dmOpenPodklady(I), go = goReady(I);
@@ -1099,6 +1151,7 @@ function viewFaktury(I) {
       <div class="btns"><button type="button" class="btn" data-a="inv-open" data-i="${esc(v.id)}">PDF</button>${(v.customer || {}).email ? `<a class="btn ghost" href="${invMailLink(v)}">E-mail</a>` : ''}</div></div>`).join('') : '<div class="meta">Zatím žádná faktura z Portmonky.</div>';
   return `<div class="grid">
     ${ok ? '' : `<section class="card"><div class="warnbox">Chybí fakturační údaje. <button type="button" class="btn solid" data-a="inv-cfg">Vyplnit</button></div></section>`}
+    <div class="split2">${invStack(I, today(), pods, go, ok)}${invBelt(I, today())}</div>
     <div class="split2">${dmCard}${goCard}</div>
     <div class="split2">${osCard}${pfCard}</div>
     <section class="card"><div class="k">Vystavené faktury</div>${list}
