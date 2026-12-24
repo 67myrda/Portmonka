@@ -1,8 +1,8 @@
 // Laboratoř – scéna: Míchací stůl (baňky → realita vs. scénář), Můj plán (cíl, volno a pauzy), Mlha budoucnosti, Zpětný lektvar.
 // Všechno se přepočítává tady na místě z laborator.js; do dat se nic nezapisuje. Vzorky a plán jdou přes háček save (config/objevy).
-import { elfSrc, setPose } from './tri.js?v=8.38';
-import { isCalm, buzz, ding } from './fx.js?v=8.38';
-import * as L from './laborator.js?v=8.38';
+import { elfSrc, setPose } from './tri.js?v=8.39';
+import { isCalm, buzz, ding } from './fx.js?v=8.39';
+import * as L from './laborator.js?v=8.39';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kc = minor => Math.round((Number(minor) || 0) / 100).toLocaleString('cs-CZ').replace(/ /g, ' ') + ' Kč';

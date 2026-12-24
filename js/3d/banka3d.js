@@ -1,6 +1,6 @@
 // Baňky Míchacího stolu ve 3D: hladina jde za posuvníkem, při pohybu se tekutina rozhoupe. Jedna baňka se kreslí postupně pro všechna místa.
-import { T, clamp, mix, mat, goldMat, glow, flatCam, sway, smooth } from './kit.js?v=8.38';
-import { boot, lights, paint } from './jeviste.js?v=8.38';
+import { T, clamp, mix, mat, goldMat, glow, flatCam, sway, smooth } from './kit.js?v=8.39';
+import { boot, lights, paint } from './jeviste.js?v=8.39';
 const { sin, cos, PI, sqrt } = Math, TAU = PI * 2, W = 100, H = 124, R = 43, CY = -14, RI = 39.5, S = 40, N = 14, D = 8;
 export function makeBanka() {
   boot(); const scene = new T.Scene(), cam = flatCam(W, H, 24), g = new T.Group(); lights(scene); scene.add(g); g.position.y = CY;

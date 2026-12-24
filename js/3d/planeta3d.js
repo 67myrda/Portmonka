@@ -1,6 +1,6 @@
 // Stav vesmíru ve 3D: planeta s prstencem z úlomků. Podíl barev v prstenci = podíl stavů, měsíce = zdroje. Souřadnice sedí na původní kresbu (600 × 450).
-import { T, V, clamp, mix, mat, glow, planetTex, flatCam, sway, rng } from './kit.js?v=8.38';
-import { boot, lights, paint } from './jeviste.js?v=8.38';
+import { T, V, clamp, mix, mat, glow, planetTex, flatCam, sway, rng } from './kit.js?v=8.39';
+import { boot, lights, paint } from './jeviste.js?v=8.39';
 const { sin, cos, PI } = Math, TAU = PI * 2, W = 600, H = 450, X = x => x - W / 2, Y = y => H / 2 - (y + 20);
 export function makePlaneta() {
   boot(); const scene = new T.Scene(); lights(scene); const cam = flatCam(W, H, 24), r = rng(4), C = V(X(300), Y(178), 0), core = new T.Group(); core.position.copy(C); scene.add(core); const tilt = new T.Group(); tilt.rotation.set(.27, 0, .21, 'ZXY'); core.add(tilt);

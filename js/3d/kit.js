@@ -1,5 +1,5 @@
 // 3D stavebnice: modelování kódem (hladké tvary ze vzorců, ohebné trubky) a společné materiály. Žádná data appky.
-import * as T from '../lib/three.min.js?v=8.38';
+import * as T from '../lib/three.min.js?v=8.39';
 
 export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));

@@ -1,5 +1,5 @@
 // 12 póz Skřítka: každá nastaví kostru v čase a má vlastní rekvizity (mince, žárovka, přesýpací hodiny…).
-import { T, V, clamp, mix, smooth, sEll, sSph, smin, blob, Tube, wire, mat, goldMat, canvasTex, glow, sparkle, coinGeo, rng } from './kit.js?v=8.38';
+import { T, V, clamp, mix, smooth, sEll, sSph, smin, blob, Tube, wire, mat, goldMat, canvasTex, glow, sparkle, coinGeo, rng } from './kit.js?v=8.39';
 
 const { sin, cos, PI } = Math, TAU = PI * 2;
 const hand = (P, k, p, kind, palm, pole, dir = null) => Object.assign(P.hand[k], { p, kind, palm, dir }, pole ? { pole } : {});

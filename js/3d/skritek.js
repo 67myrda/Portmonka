@@ -1,7 +1,7 @@
 // Skřítek Portmonky ve 3D: postava vymodelovaná kódem, kostra, výraz obličeje a 12 póz.
 // Jedna postava slouží všem místům v appce; každé místo má jen svůj stav (pružení čepice, přechod mezi pózami).
-import { T, V, clamp, mix, smooth, sSph, sEll, sCap, sBox, smin, smax, blob, tint, Tube, wire, mat, goldMat } from './kit.js?v=8.38';
-import { POSES, buildProps } from './pozy.js?v=8.38';
+import { T, V, clamp, mix, smooth, sSph, sEll, sCap, sBox, smin, smax, blob, tint, Tube, wire, mat, goldMat } from './kit.js?v=8.39';
+import { POSES, buildProps } from './pozy.js?v=8.39';
 
 const UP = .2, FORE = .2, THIGH = .235, SHIN = .235;
 const FACE = { blink: 0, happy: 0, lid: 0, lx: 0, ly: 0, smile: .6, open: 0, mw: 1, skew: 0, bh: 0, ba: 0, bs: 0, mouthX: 0, lupa: 0 };

@@ -1,7 +1,7 @@
 // 3D jeviště: jeden vykreslovač (WebGL) pro celou appku. Každé místo na stránce je obyčejné plátno, do kterého se hotový obrázek přenese.
 // Kreslí se jen to, co je právě vidět; klidný režim = jeden stojící snímek.
-import { T, V, makeEnv } from './kit.js?v=8.38';
-import { makeActor } from './skritek.js?v=8.38';
+import { T, V, makeEnv } from './kit.js?v=8.39';
+import { makeActor } from './skritek.js?v=8.39';
 
 let R = null, env = null, actor = null, stage = null;
 export function boot() {

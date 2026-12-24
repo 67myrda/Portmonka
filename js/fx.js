@@ -113,7 +113,7 @@ export function ding(notes = [880, 1320]) {
 
 /* ---- skřítek průvodce: doběhne k číslům a řekne, co jsou ---- */
 let guiding = false, gi = 0;
-let guideElf = { src: p => `img/elf/${p}.webp?v=8.38`, mount() {}, pose(el, p) { el.src = this.src(p); } };
+let guideElf = { src: p => `img/elf/${p}.webp?v=8.39`, mount() {}, pose(el, p) { el.src = this.src(p); } };
 export function setGuideElf(o) { guideElf = o; }
 const docPos = el => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; };
 const sleep = ms => new Promise(r => setTimeout(r, calm ? Math.min(ms, 60) : ms));

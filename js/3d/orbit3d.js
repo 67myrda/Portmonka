@@ -1,6 +1,6 @@
 // Orbit ve 3D: planety = náklady měsíce, raketa doletí na ty, které jsou zaplacené. Čísla a pravidla má orbit.js, tady se jen kreslí.
-import { T, V, clamp, mix, smooth, mat, goldMat, glow, blob, sEll, sSph, sCap, smin, Tube, wire, planetTex, flatCam, sway, rng } from './kit.js?v=8.38';
-import { boot, lights, paint, environment } from './jeviste.js?v=8.38';
+import { T, V, clamp, mix, smooth, mat, goldMat, glow, blob, sEll, sSph, sCap, smin, Tube, wire, planetTex, flatCam, sway, rng } from './kit.js?v=8.39';
+import { boot, lights, paint, environment } from './jeviste.js?v=8.39';
 
 const KIND = ['more', 'plyn', 'lava', 'pisek', 'plyn', 'more', 'pisek', 'plyn'];
 const { sin, cos, PI } = Math, TAU = PI * 2;
@@ -52,11 +52,12 @@ export function makeOrbit(o, W, H, pal, home, pad, pos, sizeOf) {
   const SN = 70, sP = new Float32Array(SN * 3).fill(9999), sC = new Float32Array(SN * 3), smk = Array.from({ length: SN }, () => ({ l: 0, p: V(), v: V() })), smG = new T.BufferGeometry(); smG.setAttribute('position', new T.BufferAttribute(sP, 3)); smG.setAttribute('color', new T.BufferAttribute(sC, 3)); const smoke = new T.Points(smG, new T.PointsMaterial({ size: 17 * k, vertexColors: true, transparent: true, map: star.material.map, blending: T.AdditiveBlending, depthWrite: false })); smoke.frustumCulled = false; scene.add(smoke); let si = 0, sa = 0;
   const rk = rocket(); rk.g.scale.setScalar(RS); scene.add(rk.g);
   // stav letu: at = kolik planet už raketa navštívila
-  const S = { at: 0, fly: null, orbiting: false, a: 0, yaw: 0, pitch: 0, vy: 0, burn: 0, hold: 0 }, pos3 = V(), tan = V(0, 1, 0), upv = V(0, 1, 0), quat = new T.Quaternion(), cA = new T.Color('#ffd98a'), cB = new T.Color('#ff5a3c'), cc = new T.Color();
+  const S = { at: 0, fly: null, free: null, shake: 0, orbiting: false, a: 0, yaw: 0, pitch: 0, vy: 0, burn: 0, hold: 0 }, pos3 = V(), tan = V(0, 1, 0), upv = V(0, 1, 0), quat = new T.Quaternion(), cA = new T.Color('#ffd98a'), cB = new T.Color('#ff5a3c'), cc = new T.Color();
   function draw(cv, t, dt, w, h, look) {
     if (S.fly) { S.fly.t += dt / S.fly.ms; const e = clamp(S.fly.t), u = e < .5 ? 2 * e * e : 1 - (2 - 2 * e) ** 2 / 2, L = legs[S.fly.i]; L.p(u, pos3); L.d(clamp(u, .02, .98), tan); tan.normalize(); const land = S.fly.i < P.length ? smooth(.82, 1, e) : 0; tan.lerp(upv, Math.max(land, smooth(.12, 0, e))).normalize(); done[S.fly.i].set(u); S.burn = mix(S.burn, 1, .2); if (S.fly.t >= 1) { const f = S.fly; S.fly = null; f.res(); } }
+    else if (S.free) { const f = S.free; f.t += dt / f.ms; const e = clamp(f.t), u = e * e * (3 - 2 * e), v = 1 - u; pos3.set(0, 0, 0).addScaledVector(f.A, v * v).addScaledVector(f.c, 2 * v * u).addScaledVector(f.B, u * u); tan.set(0, 0, 0).addScaledVector(f.A, -2 * v).addScaledVector(f.c, 2 - 4 * u).addScaledVector(f.B, 2 * u).normalize(); tan.lerp(upv, Math.max(smooth(.62, .95, e), smooth(.1, 0, e))).normalize(); S.at = Math.round(mix(f.from, f.to, u)); S.burn = mix(S.burn, 1, .2); if (f.t >= 1) { S.free = null; S.at = f.to; f.res(); } }
     else if (S.orbiting) { S.a += dt * 1.15; orb(S.a, pos3); orb(S.a + .06, tan).sub(pos3).normalize(); S.burn = mix(S.burn, .55, .1); }
-    else if (legs.length) { pos3.copy(stop(S.at)); pos3.y += sin(t * 2) * 1.6; tan.lerp(upv, .15).normalize(); S.burn = mix(S.burn, 0, .12); }
+    else if (legs.length) { pos3.copy(stop(S.at)); pos3.y += sin(t * 2) * 1.6; if (S.shake) pos3.x += sin(t * 90) * 1.4; tan.lerp(upv, .15).normalize(); S.burn = mix(S.burn, S.shake ? .5 : 0, .12); }
     legs.forEach((_, i) => { const d = i < S.at || (i === P.length && S.orbiting); if (!(S.fly && S.fly.i === i)) done[i].set(d ? 1 : 0); tm[i].visible = !d; });
     rk.g.visible = !!legs.length; rk.g.quaternion.slerp(quat.setFromUnitVectors(upv, tan), dt <= 0 ? 1 : clamp(dt * 14)); rk.set(pos3, t, S.burn, sin(t * .8) * .5);
     sa += dt * S.burn * 46; while (sa > 1) { sa--; const q = smk[si = (si + 1) % SN]; q.l = 1; q.p.copy(pos3).addScaledVector(V(0, 1, 0).applyQuaternion(rk.g.quaternion), -40 * RS); q.v.set((Math.random() - .5) * 16, (Math.random() - .5) * 16, (Math.random() - .5) * 16); }
@@ -67,5 +68,7 @@ export function makeOrbit(o, W, H, pal, home, pad, pos, sizeOf) {
     S.yaw = mix(S.yaw, clamp(S.drag ?? (look ? look.x * .1 : 0), -.6, .6) + sin(t * .3) * .05, .07); S.pitch = mix(S.pitch, (look ? look.y * .05 : 0) + sin(t * .23) * .02, .06); sway(cam, S.yaw, S.pitch); paint(scene, cam, cv, w, h);
   }
   const q = V(); const proj = (v, dy = 0) => { q.copy(v); q.y -= dy; q.project(cam); return [(q.x + 1) / 2 * W, (1 - q.y) / 2 * H]; };
-  return { S, planets, draw, fly: (i, ms) => new Promise(res => { S.fly = { i, ms: ms / 1000, t: 0, res }; }), label: i => proj(planets[i].g.position, planets[i].R * 1.32 + 5), homeLabel: () => proj(hg.position, HR + 5), padLabel: () => proj(pd.position, 9), dispose() { scene.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); }); } };
+  // volný přelet z místa, kde raketa právě je, k zastávce i
+  const jump = (i, ms) => new Promise(res => { const A = pos3.clone(), B = stop(i), c = A.clone().add(B).multiplyScalar(.5); c.y += Math.max(70, A.distanceTo(B) * .35) * (A.y > H * .22 ? -.2 : 1); c.z += 170; S.free = { A, B, c, t: 0, ms: ms / 1000, from: S.at, to: i, res }; });
+  return { S, planets, draw, jump, fly: (i, ms) => new Promise(res => { S.fly = { i, ms: ms / 1000, t: 0, res }; }), label: i => proj(planets[i].g.position, planets[i].R * 1.32 + 5), homeLabel: () => proj(hg.position, HR + 5), padLabel: () => proj(pd.position, 9), dispose() { scene.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); }); } };
 }

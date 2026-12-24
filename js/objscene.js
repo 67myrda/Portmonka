@@ -1,8 +1,8 @@
 // Objevitel – scéna: Sonar stop, karta stopy s důkazy, Rytmus peněz, Hádanka dne, Album. Data spočítá objevitel.js,
 // tady je jen zobrazení a hra. Zápis (zpětná vazba, hádanka) jde přes háček setHooks({ save }), nic jiného nemění.
-import { isCalm, buzz, confetti, mid, ding } from './fx.js?v=8.38';
-import * as O from './objevitel.js?v=8.38';
-import { elfSrc, mountElves } from './tri.js?v=8.38';
+import { isCalm, buzz, confetti, mid, ding } from './fx.js?v=8.39';
+import * as O from './objevitel.js?v=8.39';
+import { elfSrc, mountElves } from './tri.js?v=8.39';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kc = minor => Math.round((Number(minor) || 0) / 100).toLocaleString('cs-CZ').replace(/ /g, ' ') + ' Kč';
@@ -141,7 +141,7 @@ function mount(el) {
     if (mem.card == null) mem.card = O.ALBUM.findIndex(c => st.album[c.id]); if (mem.card < 0) mem.card = 0;
     const c = O.ALBUM[mem.card], open = !!st.album[c.id];
     alb.innerHTML = `<div class="obhead"><h3 class="obh3">Album objevů</h3><span class="meta">${have} z ${O.ALBUM.length} karet</span><div class="obprog"><i style="width:${have / O.ALBUM.length * 100}%"></i></div></div>
-      <div class="obcards">${O.ALBUM.map((x, k) => { const u = !!st.album[x.id]; return `<button type="button" class="obcardx${u ? ' u' : ''}${u && x.rarity === 'legendární' ? ' leg' : ''}${k === mem.card ? ' on' : ''}" data-ob="card" data-k="${k}" aria-label="${esc(u ? x.name : 'Zamčená karta')}">${u && x.rarity === 'legendární' ? '<span class="obleg"></span>' : ''}<span class="obin">${u ? `<img src="img/elf/${x.elf}.webp?v=8.38" alt="" width="52" height="52" loading="lazy"><b>${esc(x.name)}</b><small>${x.rarity}</small>` : '<b class="obq2">?</b><small>zamčeno</small>'}</span></button>`; }).join('')}</div>
+      <div class="obcards">${O.ALBUM.map((x, k) => { const u = !!st.album[x.id]; return `<button type="button" class="obcardx${u ? ' u' : ''}${u && x.rarity === 'legendární' ? ' leg' : ''}${k === mem.card ? ' on' : ''}" data-ob="card" data-k="${k}" aria-label="${esc(u ? x.name : 'Zamčená karta')}">${u && x.rarity === 'legendární' ? '<span class="obleg"></span>' : ''}<span class="obin">${u ? `<img src="img/elf/${x.elf}.webp?v=8.39" alt="" width="52" height="52" loading="lazy"><b>${esc(x.name)}</b><small>${x.rarity}</small>` : '<b class="obq2">?</b><small>zamčeno</small>'}</span></button>`; }).join('')}</div>
       <p class="meta obcardt">${open ? '<b>' + esc(c.name) + '</b> · ' + esc(c.rarity) + ' · získáno ' + st.album[c.id].split('-').reverse().join('. ') + '. ' + esc(c.cond) : c.secret ? 'Zamčeno. ' + esc(c.cond) : 'Zamčeno: ' + esc(c.cond)}</p>`;
   }
   drawAlbum();
