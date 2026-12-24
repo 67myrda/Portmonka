@@ -1,5 +1,6 @@
 // Cesta časem: řeka času se splátkami jako hvězdami, skřítek jede po posuvníku. Data = nároky s datem z core.js, nic se nepočítá nově.
-import { isCalm, buzz } from './fx.js?v=8.37';
+import { isCalm, buzz } from './fx.js?v=8.38';
+import { elfSrc } from './tri.js?v=8.38';
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const resolve = c => { const m = /^var\((--[a-z0-9-]+)\)/.exec(c || ''); return m ? css(m[1]) : (c || '#888'); };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -13,9 +14,9 @@ function mount(el) {
   const o = JSON.parse(el.dataset.time), P = o.points; // {d, a (minor), c (barva), n (název)}
   const total = P.reduce((s, p) => s + p.a, 0);
   el.innerHTML = `<div class="tsnum"><span class="k">Dozraje do <b class="tsdate">dneška</b></span><div class="tsbig mono">0 Kč</div></div>
-    <div class="tsc" tabindex="-1"><canvas></canvas><img class="tsrider" src="img/elf/cas.webp?v=8.37" alt="" width="64" height="64"></div>
+    <div class="tsc" tabindex="-1"><canvas></canvas><img class="tsrider" src="${elfSrc('cas')}" alt="" width="84" height="84"></div>
     <label class="k" for="tsr">Posun v čase</label><input id="tsr" class="tsrng" type="range" min="0" max="${DAYS}" value="${remembered.v}" step="1" aria-label="Posun v čase ve dnech">`;
-  const sc = el.querySelector('.tsc'), cv = el.querySelector('canvas'), rider = el.querySelector('.tsrider'), rng = el.querySelector('.tsrng'), big = el.querySelector('.tsbig'), dateEl = el.querySelector('.tsdate');
+  const sc = el.querySelector('.tsc'), cv = el.querySelector('canvas'), rng = el.querySelector('.tsrng'), big = el.querySelector('.tsbig'), dateEl = el.querySelector('.tsdate');
   let tv = remembered.v, W = 0, H = 0, bursts = [], lastLit = 0, shown = 0, anim = false;
   const base = new Date(); const MONTHS = ['led', 'úno', 'bře', 'dub', 'kvě', 'čvn', 'čvc', 'srp', 'zář', 'říj', 'lis', 'pro'];
   const X = d => 26 + (W - 52) * d / DAYS, Y = d => H * .34 + Math.sin(d / DAYS * Math.PI * 2.3 + .6) * H * .11;
@@ -38,7 +39,7 @@ function mount(el) {
       else { x.strokeStyle = col; x.lineWidth = 2.5; x.setLineDash([3, 4]); x.fillStyle = css('--s2'); x.beginPath(); x.arc(px, py, r, 0, 6.28); x.fill(); x.stroke(); x.setLineDash([]); }
     }
     bursts = bursts.filter(b => b.l > 0); for (const b of bursts) { b.x += b.vx; b.y += b.vy; b.vy += .12; b.l -= .03; x.globalAlpha = Math.max(0, b.l); x.fillStyle = b.c; x.beginPath(); x.arc(b.x, b.y, b.r, 0, 6.28); x.fill(); } x.globalAlpha = 1;
-    rider.style.transform = `translate(${X(tv) - 32}px,${Y(tv) - 62}px)`;
+    const rider = el.querySelector('.tsrider'); rider.style.transform = `translate(${X(tv) - 42}px,${Y(tv) - 82}px)`;
     if (bursts.length && !anim) { anim = true; requestAnimationFrame(() => { anim = false; if (el.isConnected) draw(); }); }
   }
   function set(v) {

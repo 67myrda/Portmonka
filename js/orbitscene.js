@@ -1,7 +1,8 @@
 // Orbit jako soustava planet: každý náklad měsíce je planeta, raketa doletí na tu, která je kryta ze skutečných plateb.
 // Čistě vizuální vrstva nad daty z orbit.js. Žádná čísla se tu nepočítají, jen se kreslí.
 // Použití: <div class="os" data-orbit='{"planets":[...],"total":..,"pct":..}'></div>; po renderu mountAll(root).
-import { isCalm, confetti, buzz } from './fx.js?v=8.37';
+import { isCalm, confetti, buzz } from './fx.js?v=8.38';
+import * as TRI from './tri.js?v=8.38';
 
 const PAL = ['--blue', '--green', '--coral', '--gold', '--vio', '--mint', '--vio2', '--lime'];
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -19,6 +20,12 @@ function layout(n) {
   return Array.from({ length: n }, (_, i) => ({ x: n === 1 ? 50 : 20 + 66 * i / (n - 1), y: [70, 48, 74, 46, 72, 50, 76, 48][i % 8] }));
 }
 
+// úzký displej ve 3D: planety v řadách po třech, cesta mezi nimi jde hadem zdola nahoru
+function narrow(n) {
+  const rows = Math.max(1, Math.ceil(n / 3)), step = Math.min(21, 46 / Math.max(1, rows - 1));
+  return Array.from({ length: n }, (_, i) => { const r = Math.floor(i / 3), m = Math.min(3, n - r * 3), c = i % 3, x = m === 1 ? 50 : m === 2 ? 30 + 40 * c : 18 + 32 * c; return { x: r % 2 ? 100 - x : x, y: 77 - r * step + (c === 1 ? -3 : 1) }; });
+}
+
 export function mountAll(root = document) {
   root.querySelectorAll('.os[data-orbit]').forEach(mount);
 }
@@ -34,6 +41,8 @@ function mount(el) {
     ${P.map((p, i) => `<div class="ospl ${p.state}" data-i="${i}" style="left:${pos[i].x}%;top:${pos[i].y}%;--c:var(${PAL[i % PAL.length]});--z:${sizeOf(p.amountMinor)}px;--p:${p.pct}"><div class="osb"></div><b>${esc(p.emoji || '')} ${esc(p.name)}</b><span>${kc(p.amountMinor)}</span></div>`).join('')}
     <div class="ospl oshome" style="left:${HOME.x}%;top:${HOME.y}%;--z:64px"><div class="osb"></div><b>Orbit</b><span>polštář a prasátko</span></div>
     <div class="osrk"><svg viewBox="0 0 40 74" aria-hidden="true"><path class="osfl" d="M12 56 Q20 92 28 56 Z" fill="#f5b84a"/><path class="osfl" d="M16 56 Q20 78 24 56 Z" fill="#ff7a6b"/><path d="M20 2 C31 14 32 34 30 58 H10 C8 34 9 14 20 2Z" fill="#f4f2ff" stroke="#2f2958" stroke-width="2"/><path d="M20 2 C25 8 28 14 29 22 H11 C12 14 15 8 20 2Z" fill="#ff7a6b" stroke="#2f2958" stroke-width="2"/><path d="M10 42 L1 60 H10Z M30 42 L39 60 H30Z" fill="#b493ff" stroke="#2f2958" stroke-width="2"/><circle cx="20" cy="34" r="6" fill="#6ea8ff" stroke="#2f2958" stroke-width="2"/></svg></div>`;
+  // 3D soustava; když se nenačte, naběhne původní kresba
+  if (TRI.is3d()) { el.classList.add('d3'); TRI.orbit(el, { o, pos: w => w < 520 ? narrow(P.length) : pos, HOME, PAD: el.clientWidth < 520 ? { x: 9, y: 95 } : PAD, sizeOf, k, colors: P.map((_, i) => css(PAL[i % PAL.length])), seen: () => seenK ?? 0, setSeen: v => { seenK = v; } }).catch(() => { el.classList.remove('d3'); if (el.isConnected) { delete el.dataset.mounted; mount(el); } }); return; }
   const cv = el.querySelector('canvas'), rk = el.querySelector('.osrk'), pls = [...el.querySelectorAll('.ospl:not(.oshome)')], homeEl = el.querySelector('.oshome');
   let W = 0, H = 0, at = Math.min(seenK ?? 0, k), orbiting = false, trail = [], stars = [], rp = { x: 0, y: 0 };
   const wp = i => i === 0 ? { x: PAD.x * W / 100, y: PAD.y * H / 100 - 34 } : i > P.length ? { x: HOME.x * W / 100, y: HOME.y * H / 100 } : { x: pos[i - 1].x * W / 100, y: pos[i - 1].y * H / 100 - sizeOf(P[i - 1].amountMinor) / 2 - 30 };
