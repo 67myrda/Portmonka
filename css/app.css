@@ -875,3 +875,42 @@ a{color:var(--mint)}
 html.ro [data-a="inv-sel"],html.ro [data-a="inv-one"],html.ro [data-a="pay-one"],html.ro [data-a="pay-group"],html.ro [data-a="kr-buy"],html.ro [data-a="kr-sell"],html.ro [data-a="kr-edit"],html.ro [data-a="kr-unsell"],html.ro [data-a="cond"],html.ro [data-a="lose"],html.ro [data-a="restore"],html.ro [data-a="undo"],html.ro [data-a="edit"],html.ro [data-a="inv-dm"],html.ro [data-a="inv-go"],html.ro [data-a="inv-os"],html.ro [data-a="inv-cfg"],html.ro [data-a="sel-all"],html.ro .mission .chk{display:none!important}
 .ro-b{white-space:nowrap;background:rgba(94,234,212,.14);color:var(--mint);border-color:rgba(94,234,212,.45)}
 .shr{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:var(--actbg);margin-top:6px}.shr b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600}.shr .btn{padding:6px 12px}
+
+/* v8.38 · 3D vrstva (js/tri.js) */
+canvas.elf3{filter:none;animation:none;touch-action:pan-y}
+.os.d3{background:radial-gradient(120% 90% at 85% 0%,rgba(122,77,255,.35),transparent 60%),radial-gradient(90% 70% at 0% 100%,rgba(47,108,255,.28),transparent 60%),#0f0b26;border-color:#3a3170;height:440px}
+.os.d3 .osb,.os.d3 .osrk{display:none}
+.os.d3 .ospl,.os.d3 .ospad{left:0!important;top:0!important;transform:translate(-300px,0);will-change:transform;z-index:2}
+.os.d3 .ospl b{margin-top:0;color:#b9b2e0;text-shadow:0 1px 6px #0f0b26,0 0 3px #0f0b26}.os.d3 .ospl span{color:#a59fc9;text-shadow:0 1px 5px #0f0b26}
+.os.d3 .ospl.on b,.os.d3 .oshome b{color:#f1eefe}.os.d3 .ospl.on b::after{color:#4ade9b}
+.os.d3 .ospad{background:none;width:70px;height:22px}.os.d3 .ospad::after{top:2px;color:#a59fc9}
+.d3box{position:relative}.d3bg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.d3on svg{position:relative}
+.d3on .sorb,.d3on .sprg,.d3on .sglobe,.d3on .smoon .mb,.d3on .kvdoor,.d3on .kvticks,.d3on .kvr,.d3on .kvhub{opacity:0}
+.d3on .smoon{animation:none}.d3on .splanet{margin-top:0;display:block}
+.kvbox{flex:1 1 290px;max-width:380px;min-width:240px}.kvbox .kvsvg{width:100%;max-width:none;display:block}
+.kvbox.d3on{cursor:pointer;outline-offset:6px;border-radius:50%}.kvbox.d3on .kvsvg{animation:none}
+.kvbox.d3on text{transition:opacity .3s}.kvbox.d3on.open text{opacity:0}
+.kvbox.d3on .kvl1,.kvbox.d3on .kvl3{fill:#b9b2e0}.kvbox.d3on .kvl2{fill:#ffc95a}
+.zbl canvas{display:block;width:100%;height:min(440px,62vh);touch-action:pan-y;cursor:grab;border-radius:18px;background:radial-gradient(60% 50% at 50% 60%,rgba(122,77,255,.32),transparent 75%),#0f0b26}
+.zbl .obchips{justify-content:center;margin-top:12px}
+@media (max-width:560px){.os.d3{height:620px}}
+.lbflask.d3on .lbneck,.lbflask.d3on .lbbulb{opacity:0}
+canvas.elf3.tsrider{width:84px;height:84px}canvas.elf3.elfimg{width:120px;height:120px}.elf canvas.elf3.elfimg{width:132px;height:132px;margin:-8px -6px -8px -8px}.elfline canvas.elf3.elfimg{width:92px;height:92px}.empty canvas.elf3.elfimg{width:150px;height:150px}canvas.elf3.ob-elf{width:112px;height:112px}
+@media (max-width:560px){.elf canvas.elf3.elfimg{width:104px;height:104px;margin:-4px -10px -4px -10px}canvas.elf3.ob-elf{width:92px;height:92px}}
+/* v8.39 · Cesta časem ve 3D, mince, Start rakety */
+.ts.d3 .tsc{height:460px;background:#160d38;border-color:#3a3170;cursor:grab;user-select:none;-webkit-user-select:none}.ts.d3 .tsc:active{cursor:grabbing}
+.tslab{position:absolute;left:0;top:0;opacity:0;pointer-events:none;text-align:center;max-width:170px;padding:4px 9px;border-radius:11px;background:rgba(15,9,40,.62);border:1px solid color-mix(in srgb,var(--c) 60%,transparent);will-change:transform}
+.tslab b{display:block;font:700 13px 'JetBrains Mono',monospace;color:#fff;white-space:nowrap}.tslab span{display:block;font-size:11px;color:#d5cef5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tsplay{position:absolute;right:12px;bottom:12px;min-height:44px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,214,140,.55);background:rgba(20,12,52,.72);color:#ffe1a6;font:700 13px Manrope,sans-serif;cursor:pointer}
+.tstrack{position:relative;padding-top:20px}.tsmarks{position:absolute;left:8px;right:8px;top:0;height:22px;pointer-events:none}
+.tsmarks i{position:absolute;bottom:0;width:var(--z);height:var(--z);border-radius:50%;transform:translateX(-50%);background:var(--c);opacity:.45}.tsmarks i.on{opacity:1;box-shadow:0 0 9px var(--c)}
+.tsmarks em{position:absolute;top:54px;transform:translateX(-50%);font:600 11px 'JetBrains Mono',monospace;color:var(--mu)}.ts.d3 .tstrack{padding-bottom:12px}
+@media (max-width:560px){.ts.d3 .tsc{height:480px}}
+.kcoin3{position:relative;display:inline-block;width:38px;height:38px;flex:none}.kcoin3 .klogo{border-radius:50%;display:block}
+.kcoin3.d3on{width:68px;height:68px;margin:-8px -6px -8px -10px;cursor:pointer}.kcoin3.d3on .klogo{display:none}.coin3{display:block;width:100%;height:100%}
+.kvl{grid-template-columns:20px auto 1fr}.kvl img{border-radius:50%;display:block}.kvl i{margin-left:5px}
+button.ospad{border:0;padding:0;cursor:pointer}button.ospad::before{content:"";position:absolute;left:50%;top:-52px;width:84px;height:96px;transform:translateX(-50%)}
+.os.d3 .ospad::after,.ospad::after{content:"↻ START";color:#5eead4;white-space:nowrap}.os.tour .ospad::after{opacity:.35}html.calm .ospad::after{content:"START"}
+.oscount{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:5;font:800 64px Unbounded,sans-serif;color:#ffe1a6;text-shadow:0 0 34px #ff8a3a;animation:oscnt .8s ease-out both}
+@keyframes oscnt{from{opacity:0;transform:scale(1.7)}30%{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(.8)}}

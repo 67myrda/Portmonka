@@ -87,7 +87,8 @@ export function hit(el) { if (calm || !el) return; el.classList.remove('hit'); v
 const toCenter = () => ({ x: innerWidth / 2, y: Math.min(innerHeight * .35, 260) });
 export function hopElf() {
   if (calm) return;
-  document.querySelectorAll('.elfimg').forEach(e => { e.classList.remove('hop'); void e.offsetWidth; e.classList.add('hop'); setTimeout(() => e.classList.remove('hop'), 1000); });
+  document.dispatchEvent(new Event('pm-hop')); // 3D Skřítek vyskočí sám
+  document.querySelectorAll('img.elfimg').forEach(e => { e.classList.remove('hop'); void e.offsetWidth; e.classList.add('hop'); setTimeout(() => e.classList.remove('hop'), 1000); });
 }
 // mince z prostředka obrazovky k dlaždici [data-fx], pak puls a konfety na ní
 async function coinsTo(fxKey, color, n, confN, cols) {
@@ -112,22 +113,24 @@ export function ding(notes = [880, 1320]) {
 
 /* ---- skřítek průvodce: doběhne k číslům a řekne, co jsou ---- */
 let guiding = false, gi = 0;
+let guideElf = { src: p => `img/elf/${p}.webp?v=8.39`, mount() {}, pose(el, p) { el.src = this.src(p); } };
+export function setGuideElf(o) { guideElf = o; }
 const docPos = el => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; };
 const sleep = ms => new Promise(r => setTimeout(r, calm ? Math.min(ms, 60) : ms));
 export async function guide(steps, from) {
   if (guiding) return; const live = steps.filter(s => document.querySelector(s.sel)); if (!live.length) return; guiding = true;
   const [s0] = [live[gi++ % live.length]], t = document.querySelector(s0.sel);
   const rv = document.createElement('div'); rv.style.cssText = 'position:absolute;left:0;top:0;width:88px;height:88px;z-index:95;pointer-events:none;transition:transform 1.1s cubic-bezier(.6,0,.3,1),opacity .3s;opacity:0';
-  const im = document.createElement('img'); im.src = 'img/elf/klid.webp?v=8.37'; im.alt = ''; im.style.cssText = 'width:100%;height:100%;display:block;transform-origin:50% 92%;filter:drop-shadow(0 8px 10px rgba(0,0,0,.25))';
-  rv.appendChild(im); const tag = document.createElement('div'); tag.style.cssText = 'position:absolute;z-index:96;max-width:230px;background:var(--fg);color:var(--bg);padding:8px 12px;border-radius:14px;font:700 14px system-ui;opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s;pointer-events:none';
-  document.body.append(rv, tag);
+  const im = document.createElement('img'); im.src = guideElf.src('klid'); im.alt = ''; im.className = 'elfguide'; im.style.cssText = 'width:100%;height:100%;display:block;transform-origin:50% 92%;filter:drop-shadow(0 8px 10px rgba(0,0,0,.25))';
+  rv.appendChild(im);  const tag = document.createElement('div'); tag.style.cssText = 'position:absolute;z-index:96;max-width:230px;background:var(--fg);color:var(--bg);padding:8px 12px;border-radius:14px;font:700 14px system-ui;opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s;pointer-events:none';
+  document.body.append(rv, tag); guideElf.mount(rv);
   const h = from ? docPos(from) : { x: scrollX + 20, y: scrollY + innerHeight - 140 };
   rv.style.transition = 'none'; rv.style.transform = `translate(${h.x}px,${h.y}px)`; void rv.offsetWidth; rv.style.transition = ''; rv.style.opacity = 1;
-  if (!calm) im.animate([{ transform: 'translateY(0) rotate(-6deg)' }, { transform: 'translateY(-9px) rotate(6deg)' }], { duration: 320, iterations: 5, direction: 'alternate' });
+  if (!calm) rv.firstChild.animate([{ transform: 'translateY(0) rotate(-6deg)' }, { transform: 'translateY(-9px) rotate(6deg)' }], { duration: 320, iterations: 5, direction: 'alternate' });
   t.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }); await sleep(650);
   const p = docPos(t), tx = Math.max(8, Math.min(p.x + p.w - 90, scrollX + innerWidth - 100)), ty = p.y - 70;
   rv.style.transform = `translate(${tx}px,${ty}px)`; await sleep(1150);
-  im.src = 'img/elf/napad.webp?v=8.37'; tag.textContent = s0.text; tag.style.left = Math.max(8, Math.min(tx - 120, scrollX + innerWidth - 240)) + 'px'; tag.style.top = (ty + 92) + 'px'; tag.style.opacity = 1; tag.style.transform = 'none';
+  guideElf.pose(rv.querySelector('.elfguide'), 'napad'); tag.textContent = s0.text; tag.style.left = Math.max(8, Math.min(tx - 120, scrollX + innerWidth - 240)) + 'px'; tag.style.top = (ty + 92) + 'px'; tag.style.opacity = 1; tag.style.transform = 'none';
   const card = t.closest('.card,.mission') || t; hit(card); buzz(15); ding([660, 990]);
   await sleep(2600); tag.style.opacity = 0; rv.style.opacity = 0; await sleep(350); rv.remove(); tag.remove(); guiding = false;
 }

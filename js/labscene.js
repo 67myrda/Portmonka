@@ -1,7 +1,8 @@
 // Laboratoř – scéna: Míchací stůl (baňky → realita vs. scénář), Můj plán (cíl, volno a pauzy), Mlha budoucnosti, Zpětný lektvar.
 // Všechno se přepočítává tady na místě z laborator.js; do dat se nic nezapisuje. Vzorky a plán jdou přes háček save (config/objevy).
-import { isCalm, buzz, ding } from './fx.js?v=8.37';
-import * as L from './laborator.js?v=8.37';
+import { elfSrc, setPose } from './tri.js?v=8.39';
+import { isCalm, buzz, ding } from './fx.js?v=8.39';
+import * as L from './laborator.js?v=8.39';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kc = minor => Math.round((Number(minor) || 0) / 100).toLocaleString('cs-CZ').replace(/ /g, ' ') + ' Kč';
@@ -9,7 +10,7 @@ const kk = minor => { const v = Math.round(minor / 100); return Math.abs(v) >= 1
 const dec = v => String(v).replace('.', ',');
 const dmy = iso => iso ? +iso.slice(8, 10) + '. ' + +iso.slice(5, 7) + '. ' + iso.slice(0, 4) : '';
 const SRCC = { 'Pro-Factor': 'var(--c-pf)', 'GOORN': 'var(--c-go)', 'Domoveo.cz': 'var(--c-dm)', 'Grafika': 'var(--c-gr)', 'Krypto': 'var(--c-kr)', 'Hravé dřevo': 'var(--c-hd)' };
-const ELF = p => `img/elf/${p}.webp?v=8.37`;
+const ELF = p => elfSrc(p);
 const MONF = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
 const MONS = ['led', 'úno', 'bře', 'dub', 'kvě', 'čvn', 'čvc', 'srp', 'zář', 'říj', 'lis', 'pro'];
 const MONL = ['lednu', 'únoru', 'březnu', 'dubnu', 'květnu', 'červnu', 'červenci', 'srpnu', 'září', 'říjnu', 'listopadu', 'prosinci'];
@@ -115,7 +116,7 @@ function mount(el) {
     const mx = Math.max(1, ...real.months.map(m => m.sum), ...s.months.map(m => m.sum));
     s.months.forEach((m, i) => { const r = real.months[i].sum, d = m.sum - r; $(`.lbmb .r[data-i="${i}"]`).style.height = (r / mx * 100) + '%'; $(`.lbmb .s[data-i="${i}"]`).style.height = (m.sum / mx * 100) + '%'; $(`.lbmv[data-i="${i}"]`).textContent = kk(m.sum); const md = $(`.lbmd[data-i="${i}"]`); md.textContent = Math.abs(d) < 100 ? '·' : (d > 0 ? '+' : '−') + kk(Math.abs(d)); md.style.color = d > 0 ? 'var(--lime)' : d < 0 ? 'var(--coral2)' : 'var(--mu)'; });
     const dEl = $('.lbdelta'); dEl.textContent = (delta >= 0 ? '+' : '−') + kc(Math.abs(delta)); dEl.style.color = delta > 0 ? 'var(--lime)' : delta < 0 ? 'var(--coral2)' : 'var(--fg)';
-    const pose = delta > real.tot * 0.02 ? 'hura' : delta < -real.tot * 0.02 ? 'cas' : 'laborator', img = $('.lbelf'); if (!img.src.includes(pose)) img.src = ELF(pose);
+    const pose = delta > real.tot * 0.02 ? 'hura' : delta < -real.tot * 0.02 ? 'cas' : 'laborator', img = $('.lbelf'); setPose(img, pose);
     $('.lbs1').textContent = 'Realita ' + kc(real.tot) + ' · scénář ' + kc(s.tot);
     const pod = L.provizeNaPodpis(b, p), mo = L.dmMonthMinor(b, p);
     $('.lbs2').textContent = 'Marže na jeden podpis ≈ ' + kc(pod) + ' · Domoveo za plný měsíc ≈ ' + kc(mo) + '. Nejslabší měsíc: ' + kc(Math.min(...s.months.map(m => m.sum))) + '.';
